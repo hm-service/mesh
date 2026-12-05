@@ -1,7 +1,7 @@
-name: build-windows
+name: build-client-windows
 
 # Windows 发行工件：控制面发布包（tar.zst）、便携 zip、NSIS 安装包，外加一份可直接
-# 抄进控制台发布页的签名信息。mini 内核由 build-easytier 产出，这里只负责取用。
+# 抄进控制台发布页的签名信息。mini 内核由 build-minimal-easytier 产出，这里只负责取用。
 
 on:
   # 由 release 调用；version 不传时从 tag 名解析。

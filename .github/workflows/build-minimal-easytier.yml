@@ -1,4 +1,4 @@
-name: build-easytier
+name: build-minimal-easytier
 
 # 打补丁编 easytier-mini：客户端包里的 easytier-core.exe 就是它。
 # 单独成一个构建 —— Release 调用它；改上游版本时也可以手动跑一次验补丁。

@@ -23,18 +23,18 @@ concurrency:
 
 jobs:
   easytier:
-    uses: ./.github/workflows/build-easytier.yml
+    uses: ./.github/workflows/build-minimal-easytier.yml
 
   windows:
     needs: [easytier]
-    uses: ./.github/workflows/build-windows.yml
+    uses: ./.github/workflows/build-client-windows.yml
     with:
       version: ${{ inputs.version }}
     secrets: inherit
 
   linux:
     needs: [easytier]
-    uses: ./.github/workflows/build-linux.yml
+    uses: ./.github/workflows/build-client-linux.yml
     with:
       version: ${{ inputs.version }}
     secrets: inherit

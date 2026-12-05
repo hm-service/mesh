@@ -1,4 +1,4 @@
-name: Build and Push Docker Image
+name: build-server-image
 
 on:
     push:
@@ -6,7 +6,7 @@ on:
             - main
         paths:
             - "server/**"
-            - ".github/workflows/build-and-push-docker-image.yml"
+            - ".github/workflows/build-server-image.yml"
     workflow_dispatch:
 
 # action 一律用 commit SHA 引用（后面注释版本 tag）：tag 可以被上游重指，
@@ -129,10 +129,10 @@ jobs:
                   push: true
                   provenance: false
                   platforms: linux/amd64,linux/arm64
-                  # 同时打 latest 与日期 tag；GHCR 包名跟随仓库名 `mesh`，与 ACR 是同一份镜像的两个来源。
+                  # 只推 ACR：ghcr.io/hm-service/mesh 这个包仍是仓库重建前创建的，与现仓库没有关联，
+                  # GITHUB_TOKEN 拿不到 write_package。删掉该包、或把它关联到本仓库后恢复下面两行。
+                  # 部署清单按 ACR 的 digest 固定版本，少推 GHCR 不影响线上。
                   tags: |
-                      ghcr.io/${{ steps.prep.outputs.owner }}/mesh:${{ steps.prep.outputs.date }}
-                      ghcr.io/${{ steps.prep.outputs.owner }}/mesh:latest
                       ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/mesh-server:${{ steps.prep.outputs.date }}
                       ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/mesh-server:latest
                   cache-from: type=gha

@@ -1,4 +1,4 @@
-name: build-linux
+name: build-client-linux
 
 # Linux 发行工件：控制面发布包（tar.zst）与便携 tar.gz。Linux 包用完整版内核 ——
 # mini 永远不是 manager，种子节点签不出凭据。
