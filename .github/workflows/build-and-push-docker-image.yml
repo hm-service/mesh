@@ -129,10 +129,10 @@ jobs:
                   push: true
                   provenance: false
                   platforms: linux/amd64,linux/arm64
-                  # 只推 ACR：GHCR 的包 `mesh` 是建库前那次推送创建的，仓库删掉重建后与包
-                  # 失去关联，GITHUB_TOKEN 没有 write_package。等包在设置里重新关联到本仓库
-                  # 后，恢复下面两行 ghcr.io/.../mesh。部署清单按 ACR digest，不受影响。
+                  # 同时打上 latest 和 日期 tag。GHCR 的包名跟随仓库名 `mesh`；部署清单按 ACR 的 digest。
                   tags: |
+                      ghcr.io/${{ steps.prep.outputs.owner }}/mesh:${{ steps.prep.outputs.date }}
+                      ghcr.io/${{ steps.prep.outputs.owner }}/mesh:latest
                       ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/mesh-server:${{ steps.prep.outputs.date }}
                       ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/mesh-server:latest
                   cache-from: type=gha
