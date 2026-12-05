@@ -129,9 +129,10 @@ jobs:
                   push: true
                   provenance: false
                   platforms: linux/amd64,linux/arm64
-                  # 只推 ACR：GHCR 推 ghcr.io/<owner>/mesh 仍被拒 `permission_denied: write_package`，
-                  # 是组织侧的包写入权限/孤儿包关联问题，不是 workflow 能修的。处理好后恢复下面两行。
+                  # 同时打 latest 与日期 tag；GHCR 包名跟随仓库名 `mesh`，与 ACR 是同一份镜像的两个来源。
                   tags: |
+                      ghcr.io/${{ steps.prep.outputs.owner }}/mesh:${{ steps.prep.outputs.date }}
+                      ghcr.io/${{ steps.prep.outputs.owner }}/mesh:latest
                       ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/mesh-server:${{ steps.prep.outputs.date }}
                       ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/mesh-server:latest
                   cache-from: type=gha
