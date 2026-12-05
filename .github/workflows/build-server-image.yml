@@ -129,10 +129,11 @@ jobs:
                   push: true
                   provenance: false
                   platforms: linux/amd64,linux/arm64
-                  # 只推 ACR：ghcr.io/hm-service/mesh 这个包仍是仓库重建前创建的，与现仓库没有关联，
-                  # GITHUB_TOKEN 拿不到 write_package。删掉该包、或把它关联到本仓库后恢复下面两行。
-                  # 部署清单按 ACR 的 digest 固定版本，少推 GHCR 不影响线上。
+                  # 镜像名固定为 mesh-server（跟模块名走，不跟仓库名）。两个仓库同一次构建一起推：
+                  # GHCR 供 GitHub 侧引用，ACR 供国内部署机拉取。
                   tags: |
+                      ghcr.io/${{ steps.prep.outputs.owner }}/mesh-server:${{ steps.prep.outputs.date }}
+                      ghcr.io/${{ steps.prep.outputs.owner }}/mesh-server:latest
                       ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/mesh-server:${{ steps.prep.outputs.date }}
                       ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/mesh-server:latest
                   cache-from: type=gha
