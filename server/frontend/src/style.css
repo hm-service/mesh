@@ -1,0 +1,977 @@
+/* 服务端控制台的样式分三层：
+   1. styles/tokens.css —— 设计令牌，与客户端共用一套名字与取值；
+   2. styles/base.css  —— 页面骨架、行列表、灯、胶囊、按钮、分段、分区卡、键值行等原语；
+   3. 本文件            —— 只写服务端独有的组件形状（设备行 grid、分组、详情、弹窗、编辑器、日志）。 */
+@import "./styles/tokens.css";
+@import "./styles/base.css";
+
+/* base.css 管高度链、页面底色与字体；这里只补它不写的两项：整页不滚（滚动交给
+   header 下方的内容区，滚动条才不会顶到标题栏上），以及移动端的点击高亮。 */
+html { overflow: hidden; -webkit-tap-highlight-color: transparent; }
+
+h1, h2, h3, p { margin: 0; }
+code {
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  background: var(--disc);
+  border-radius: var(--r1);
+  padding: 1px 5px;
+}
+
+/* ---------- 框架 ---------- */
+/* 别叫 .app：设备行里已经有一个 .cell.app，重名会把那一格撑成整行高。 */
+.frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.app-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: var(--appbar-desktop);
+  padding: 0 var(--s5);
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.brand svg { flex: none; }
+.brand small { color: var(--muted); font-weight: 400; font-size: var(--fs-sm); margin-left: 2px; }
+.spacer { flex: 1; }
+.who { color: var(--muted); font-size: var(--fs-sm); }
+
+/* 顶部横向 tab：与客户端顶栏是同一枚分段控件，项高与内边距也照客户端那一份取。 */
+.app-tabs { margin-left: var(--s4); }
+.app-tabs .n { margin-left: 5px; }
+.app-tabs button { height: 26px; padding: 0 var(--s3); }
+
+/* 悬停只提亮文字，不能压掉选中态。全局 button:hover 的底色比 .segmented button.on、
+   .nav.on 的特异性高，选中项在鼠标停留时会掉成槽底色；这里按档把底色钉回去。 */
+.segmented button:hover:not(:disabled) { background: none; }
+.segmented button.on:hover:not(:disabled) { background: var(--card); }
+.nav.on:hover:not(:disabled) { background: var(--card); }
+.tab.on:hover:not(:disabled) { background: none; }
+
+/* 垂直 tab（设置页）与窄屏下拉菜单共用一套「托盘 + 白卡」条目。 */
+.nav-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r2);
+  background: var(--disc);
+}
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--s2);
+  width: 100%;
+  height: 30px;
+  padding: 0 var(--s2);
+  border: 0;
+  border-radius: var(--r1);
+  background: none;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--t), background var(--t);
+}
+/* 悬停只作用于未选中项：选中项的白卡不因鼠标停留而掉回槽底色。 */
+.nav:hover:not(:disabled):not(.on) { color: var(--ink); background: none; }
+.nav.on {
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+.nav .count {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.nav.on .count { color: var(--muted); }
+
+/* 未保存改动的小圆点：挂在设置页垂直 tab 的右端。 */
+.sdirty {
+  width: 5px;
+  height: 5px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--warn);
+  flex: none;
+}
+
+/* 窄屏的汉堡：桌面端顶部 tab 常驻，不需要它。 */
+.nav-toggle {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  /* 全局 button 有 0 12px 的内边距，这里必须清掉，否则 18px 图标被挤到 6px。 */
+  padding: 0;
+  margin-left: -6px;
+  border: 0;
+  border-radius: var(--r1);
+  background: none;
+  color: var(--ink-2);
+}
+.nav-toggle:hover:not(:disabled) { background: var(--disc); }
+.nav-toggle svg { width: 18px; height: 18px; }
+.nav-backdrop { display: none; }
+/* 窄屏下拉菜单：贴在顶栏下方的一张小卡，点外部或 Escape 收起。 */
+.nav-menu {
+  position: fixed;
+  top: calc(var(--appbar-desktop) + var(--s2));
+  left: var(--s3);
+  z-index: 40;
+  width: 200px;
+  padding: var(--s2);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+}
+
+/* 唯一的滚动容器：宽度铺满右列，滚动条贴窗口右边；槽位常驻，内容长短变化时列表宽度不抖。 */
+.content {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: var(--s5) var(--s5) var(--s6);
+}
+/* 日志页自己管工具条与底栏，内容区不再留边距。 */
+.content.flush { padding: 0; }
+.page { max-width: 1320px; margin: 0 auto; }
+
+/* ---------- 按钮与表单 ---------- */
+button {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: var(--r1);
+  height: 30px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+button:hover:not(:disabled) { background: var(--disc); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--white); }
+button.primary:hover:not(:disabled) { background: var(--accent-ink); border-color: var(--accent-ink); }
+button.danger { color: var(--danger); border-color: rgba(180,35,24,.35); background: var(--card); }
+button.danger:hover:not(:disabled) { background: var(--danger-weak); }
+button.danger.solid { background: var(--danger); border-color: var(--danger); color: var(--white); }
+button.danger.solid:hover:not(:disabled) { filter: brightness(0.9); }
+button.ghost {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+  padding: 2px 7px;
+  font-size: var(--fs-sm);
+}
+button.ghost:hover:not(:disabled) { background: var(--disc); color: var(--ink); }
+button.ghost.danger { color: var(--danger); border-color: transparent; background: none; }
+button.ghost.danger:hover:not(:disabled) { background: var(--danger-weak); }
+button:disabled { opacity: 0.48; cursor: not-allowed; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+input[type="text"],
+input[type="password"],
+textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: var(--fs);
+  color: var(--ink);
+  background: var(--card);
+  outline: none;
+}
+input[type="text"]:focus,
+input[type="password"]:focus,
+textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+input[type="text"]:disabled,
+input[type="password"]:disabled,
+textarea:disabled { background: var(--wash); color: var(--muted); }
+select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: var(--fs);
+  color: var(--ink);
+  background: var(--card);
+  outline: none;
+}
+select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+select:disabled { background: var(--wash); color: var(--muted); }
+textarea {
+  resize: vertical;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+  font-variant-ligatures: none;
+  tab-size: 2;
+}
+
+.inline-form {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: -4px 0 var(--s3);
+  padding: 10px var(--s3);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+.inline-form input[type="text"] { width: 240px; }
+
+.hint { color: var(--muted); font-size: var(--fs-sm); line-height: 1.65; }
+.muted { color: var(--muted); }
+.err {
+  color: var(--danger);
+  background: var(--danger-weak);
+  border: 1px solid rgba(180,35,24,.35);
+  border-radius: var(--r1);
+  padding: 8px 10px;
+  font-size: var(--fs-sm);
+}
+.actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+
+/* ---------- 设备列表 ---------- */
+/* 一屏列宽只在 .devices-page 上定义一次：表头与行共用同一组轨道，卡片内外也能对齐。 */
+.devices-page {
+  --dev-cols: 18px minmax(180px, 1.7fr) 122px 84px 76px minmax(128px, 0.95fr) 92px 26px;
+  --dev-gap: 12px;
+}
+.devices-page .page-actions { align-items: flex-start; }
+.btn-with-icon { display: inline-flex; align-items: center; gap: 6px; }
+.btn-with-icon svg { width: 13px; height: 13px; color: var(--muted); }
+.btn-with-icon:hover:not(:disabled) svg { color: var(--ink-2); }
+
+/* 提示条（设备页全离线、更新页发布状态未取到）的配色、圆角与内边距全部来自
+   base.css 的 .notice.warn，模板写的是 class="notice warn"；这里只补上下间距、
+   图标尺寸与两行文字的排布。 */
+.notice { align-items: flex-start; gap: 10px; margin-bottom: var(--s4); }
+.notice svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.notice b { display: block; font-size: var(--fs-sm); font-weight: 600; }
+.notice span { display: block; margin-top: 1px; opacity: 0.85; font-size: var(--fs-sm); }
+/* 提示条右侧的动作（更新页的「重试」）贴右端。 */
+.notice > button { flex: none; margin-left: auto; }
+
+.list-head { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 6px; }
+.list-title { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+.list-hint { color: var(--faint); font-size: var(--fs-xs); }
+
+.cols,
+.dev-row {
+  display: grid;
+  grid-template-columns: var(--dev-cols);
+  gap: var(--dev-gap);
+  align-items: center;
+}
+/* 左内边距 = 卡片 1px 边框 + 行 12px 内边距，表头与行内容才能对齐。 */
+.cols {
+  padding: 0 13px 6px;
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+}
+
+.groups { display: flex; flex-direction: column; gap: var(--s3); }
+.group-list { display: flex; flex-direction: column; gap: var(--s3); }
+.group {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  overflow: hidden;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+/* 拖动设备经过时整张卡片高亮，比只给插入线更好认。 */
+.group.drop-target { border-color: var(--accent-edge); box-shadow: 0 0 0 3px var(--accent-weak); }
+.group.collapsed .group-head { border-bottom-color: transparent; }
+
+/* 行内是拖拽手柄、徽标、折叠开关（名字 + 统计 + 箭头）与分组操作按钮。 */
+.group-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 12px;
+  background: var(--wash);
+  border-bottom: 1px solid var(--line);
+}
+/* 折叠开关：名字、统计与箭头同属一个 button，读屏能读到 aria-expanded。
+   箭头绝对定位在行尾——视觉上仍是最后一件，DOM 上属于这个按钮；操作按钮在它左边。 */
+.group-toggle {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
+  cursor: pointer;
+}
+.group-toggle:hover:not(:disabled) { background: none; }
+.group-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r1); }
+.group-handle,
+.group-handle-spacer { flex: none; width: 18px; height: 26px; }
+.group-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: var(--faint);
+  cursor: grab;
+}
+.group-handle svg { width: 8px; height: 14px; }
+.group-handle:hover { color: var(--accent); background: var(--accent-weak); }
+.group-handle:active { cursor: grabbing; }
+
+/* 折叠标识只是状态指示，固定在最右侧：展开时朝下，收起时朝右。
+   行右侧给操作按钮留出 26px（见 .group-actions 的 margin-right），箭头才不会压住它们。 */
+.group-chev {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: var(--muted);
+  transition: color 0.12s;
+}
+.group-head:hover .group-chev { color: var(--ink-2); }
+.group-chev .chev { width: 13px; height: 13px; transform: rotate(90deg); transition: transform 0.15s ease; }
+.group.collapsed .group-chev .chev { transform: rotate(0deg); }
+
+.group-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--accent-weak);
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.group-badge.is-neutral { background: var(--disc); color: var(--muted); }
+
+.group-name {
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.group-head:hover .group-name { color: var(--accent); }
+.group-name-input { width: 200px; padding: 3px 8px; font-size: var(--fs-sm); }
+
+.group-count {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--disc);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+.group-stat { display: inline-flex; flex: none; align-items: center; gap: 5px; color: var(--muted); font-size: var(--fs-xs); }
+.group-stat .lamp { width: 6px; height: 6px; }
+.group-stat.is-off { color: var(--faint); }
+.group-empty-tag {
+  flex: none;
+  padding: 0 8px;
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  color: var(--faint);
+  font-size: var(--fs-xs);
+}
+.group-actions { display: flex; align-items: center; gap: 2px; margin-left: auto; margin-right: 26px; opacity: 0; transition: opacity 0.12s; }
+.group:hover .group-actions, .group:focus-within .group-actions { opacity: 1; }
+@media (hover: none) { .group-actions { opacity: 1; } }
+.group-confirm { margin-right: 4px; color: var(--muted); font-size: var(--fs-xs); }
+
+.rows { min-height: 8px; }
+.rows-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  margin: 8px 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r2);
+  background: var(--wash);
+  color: var(--faint);
+  font-size: var(--fs-sm);
+  transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+.rows-empty svg { width: 14px; height: 14px; }
+.rows-empty.active { border-color: var(--accent-edge); background: var(--accent-weak); color: var(--accent); }
+
+.dev-row {
+  min-height: 58px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--hair);
+  background: var(--card);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.rows .dev-row:last-child { border-bottom: 0; }
+.dev-row:hover { background: var(--disc); }
+/* 展开时行与它下方的详情连成一块。 */
+.dev-row.open { border-bottom-color: transparent; }
+.dev-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r1); }
+
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 26px;
+  border-radius: 5px;
+  color: var(--faint);
+  opacity: 0.7;
+  cursor: grab;
+}
+.drag-handle svg { width: 8px; height: 14px; }
+.dev-row:hover .drag-handle { opacity: 1; }
+.drag-handle:hover { opacity: 1; color: var(--accent); background: var(--accent-weak); }
+.drag-handle:active { cursor: grabbing; }
+
+.cell { min-width: 0; }
+.cell.name { display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.name-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.nm {
+  color: var(--ink);
+  font-size: var(--fs);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sub {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.addr .mono { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cell.addr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.live { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: var(--fs-sm); }
+/* 状态灯是四色合成：绿=都通，黄=VPN 不知道，红=明确不通，灰=离线。 */
+/* 灯本身是共享原语 .lamp；这里只补列表行里那圈淡色光晕。 */
+.live .lamp.full { box-shadow: 0 0 0 3px var(--ok-weak); }
+.live .lamp.half { box-shadow: 0 0 0 3px rgba(224, 168, 0, 0.14); }
+.live .lamp.none { box-shadow: 0 0 0 3px var(--danger-weak); }
+
+.state { font-size: var(--fs-sm); white-space: nowrap; }
+.state.current { color: var(--muted); }
+.state.stale { color: var(--warn); }
+.state.update { color: var(--accent-ink); }
+
+.cell.app { display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+.version-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.version {
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.version.is-empty { font-family: var(--sans); color: var(--faint); }
+.update-to {
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cell.seen { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
+.cell.go { display: flex; justify-content: flex-end; }
+.go-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--faint);
+  transition: color 0.12s, background 0.12s, border-color 0.12s, transform 0.12s;
+}
+.go-btn svg { width: 12px; height: 12px; }
+.dev-row:hover .go-btn { border-color: var(--accent-edge); background: var(--accent-weak); color: var(--accent); }
+.dev-row.open .go-btn { border-color: transparent; background: var(--accent-weak); color: var(--accent); transform: rotate(90deg); }
+
+/* 离线行整行降饱和：文字退到灰阶，底色也压暗一档，而不是只换圆点颜色。 */
+.dev-row.is-offline { background: var(--wash); }
+.dev-row.is-offline:hover { background: var(--disc); }
+.dev-row.is-offline .nm { color: var(--ink-2); font-weight: 500; }
+.dev-row.is-offline .sub,
+.dev-row.is-offline .addr .mono,
+.dev-row.is-offline .version,
+.dev-row.is-offline .seen { color: var(--faint); }
+.dev-row.is-offline .live { color: var(--faint); }
+.dev-row.is-offline .tag.accent { opacity: 0.7; }
+
+/* 展开中的行就是「当前选中项」：左侧主色轨 + 极淡主色底，向下与详情面板连成一块。
+   离线行也要让选中态盖过降饱和底色，否则展开后看不出选的是哪一行。 */
+.dev-row.open,
+.dev-row.is-offline.open {
+  background: var(--accent-wash);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.dev-row.open:hover,
+.dev-row.is-offline.open:hover { background: var(--accent-wash); }
+
+/* 落点：被拖动行留下的虚线槽位，作为插入位提示。 */
+.drag-ghost {
+  position: relative;
+  opacity: 1 !important;
+  background: var(--accent-weak) !important;
+  border-radius: var(--r2);
+  box-shadow: inset 0 0 0 1px var(--accent-edge);
+}
+.drag-ghost > * { visibility: hidden; }
+.drag-ghost::after {
+  content: "放到这里";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  font-size: var(--fs-sm);
+}
+/* forceFallback 时 SortableJS 克隆一份挂在 body 上跟随指针，脱离表格布局。 */
+.drag-fallback {
+  pointer-events: none;
+  background: var(--card);
+  border-radius: var(--r2);
+  opacity: 0.95;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+}
+.drag-chosen { box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14); }
+.group-ghost { opacity: 0.45; background: var(--accent-weak); border-color: var(--accent-edge); }
+.group-chosen { box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14); }
+
+/* 分组末尾的新建入口：虚线卡片，和组卡片同一视觉节奏。 */
+.group-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 46px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r3);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.group-add:hover:not(:disabled) { border-color: var(--accent-edge); background: var(--accent-weak); color: var(--accent); }
+.group-add svg { width: 12px; height: 12px; }
+.group-add-form { margin: 0; border-radius: var(--r3); background: var(--card); }
+.group-add-label { flex: none; color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; }
+.group-add-form input[type="text"] { width: 220px; }
+
+.empty-state {
+  padding: 64px var(--s5);
+  text-align: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+}
+.empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--s3);
+  border-radius: 50%;
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+.empty-icon svg { width: 22px; height: 22px; }
+.empty-state h2 { font-size: var(--fs-md); color: var(--ink); margin-bottom: var(--s1); }
+.empty-state p { max-width: 440px; margin: 0 auto; color: var(--muted); font-size: var(--fs-sm); line-height: 1.7; }
+.empty-state button { margin-top: var(--s4); }
+
+/* ---------- 行内详情 ---------- */
+/* 详情不是一张独立卡片，而是所属分组卡片的下层：没有自己的边框和圆角，
+   底色比行沉一档，左侧轨从选中行延续下来，内容再按设备名列缩进。 */
+.dev-detail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s4) var(--s4) var(--s5) calc(30px + var(--dev-gap));
+  background: var(--disc);
+  animation: detail-in 0.12s ease-out;
+}
+/* 与选中行的左轨同宽同色，只是压低饱和度，读作同一条轨的下半段。 */
+.dev-detail::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--accent);
+  opacity: 0.3;
+}
+@keyframes detail-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* 展开区内部不再画卡片：字段用网格排布，区块之间只用一条细线分隔。 */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--s3) var(--s5);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.fact .k { color: var(--muted); font-size: var(--fs-xs); margin-bottom: 1px; }
+.fact .v { color: var(--ink-2); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.fact .v.mono { font-family: var(--mono); font-size: var(--fs-xs); }
+
+/* 详情里的区块是 .section 卡片；同一列里连续排列时不吃自带的那条上边距。 */
+.dev-detail .section { margin-top: 0; }
+.field { display: flex; flex-direction: column; }
+.field.full { grid-column: 1 / -1; }
+.field-label { display: block; color: var(--muted); font-size: var(--fs-xs); margin-bottom: var(--s1); }
+/* 弹窗里「配置文件」的编辑框：新建与编辑同一高度。 */
+.config-toml { height: 340px; }
+
+/* 弹窗：正文自己滚动，标题与底部按钮留在视野里。 */
+.dialog.scrolling { display: flex; flex-direction: column; overflow: hidden; }
+.dialog.scrolling .dialog-body { overflow: auto; min-height: 0; }
+/* 弹窗内的分段 tab：当前 tab 用主色下划线标出，下划线压住分隔线。 */
+.tab-bar { display: flex; gap: 2px; border-bottom: 1px solid var(--line); }
+.tab {
+  margin-bottom: -1px;
+  padding: 5px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+.tab:hover:not(:disabled):not(.on) { background: none; color: var(--ink); }
+.tab.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+/* tab 栏右侧的次要操作（如「重置为模板」）：与 tab 同一行，靠右。 */
+.tab-actions { display: flex; align-items: center; margin-left: auto; }
+/* 详情里的三态下拉不占满整行。 */
+.field select { max-width: 260px; }
+/* 输入框下面那行浅色说明。 */
+.field-hint { margin-top: 4px; color: var(--muted); font-size: var(--fs-xs); line-height: 1.6; }
+/* 撞车提示：只是提醒，不挡住提交。 */
+.field-warn { margin-top: 2px; color: var(--warn); font-size: var(--fs-xs); line-height: 1.6; }
+.fact.wide { grid-column: 1 / -1; }
+
+.op-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2) var(--s4); }
+.op { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.op .hint { font-size: var(--fs-xs); }
+.danger-zone {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s4);
+  padding: var(--s3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.danger-zone .hint { max-width: 430px; }
+
+/* key-box：给「本机公钥」这类需要用户核对/粘贴的值用的浅色框。 */
+.key-box {
+  margin-top: var(--s3);
+  padding: 10px 12px;
+  border: 1px dashed var(--accent-weak);
+  border-radius: var(--r1);
+  background: var(--accent-weak);
+}
+.key-label { color: var(--muted); font-size: var(--fs-xs); margin-bottom: var(--s1); }
+.key-row { display: flex; align-items: center; gap: var(--s2); }
+.key-row input { flex: 1 1 auto; width: auto; min-width: 0; }
+/* ---------- 弹窗 ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s5);
+  background: rgba(16, 24, 40, 0.4);
+}
+.dialog {
+  width: min(560px, 100%);
+  max-height: 88vh;
+  overflow: auto;
+  padding: var(--s5);
+  background: var(--card);
+  border-radius: var(--r3);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.26);
+}
+.dialog.wide { width: min(920px, 100%); }
+.dialog-title { font-size: var(--fs-md); font-weight: 600; }
+.dialog-sub { color: var(--muted); font-size: var(--fs-sm); margin-top: 2px; }
+.dialog-body { margin-top: var(--s3); display: flex; flex-direction: column; gap: var(--s3); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s5); }
+.consequences {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  line-height: 1.8;
+}
+.consequences li::marker { color: var(--faint); }
+.callout {
+  padding: 9px 12px;
+  border-radius: var(--r1);
+  background: var(--wash);
+  border: 1px solid var(--hair);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+/* ---------- 分区卡（默认模板 / 更新）：卡片形状来自 base.css 的 .section ---------- */
+/* 分区卡头部的右侧补充信息：base.css 与客户端镜像不再保留这条规则（客户端没用它），
+   服务端的设置页与更新页仍在用。 */
+.section > header .end { margin-left: auto; font-weight: 400; font-size: var(--fs-xs); color: var(--muted); }
+.section-body { padding: var(--s4); }
+.section-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 10px var(--s4);
+  border-top: 1px solid var(--hair);
+  background: var(--wash);
+}
+.section .hint { margin-top: var(--s2); }
+/* 页级卡片之间的间距由 .page 的 gap 给，不吃 .section 自带的那一条。 */
+.page .section { margin-top: 0; }
+
+/* 设置页：一张卡片撑满内容区，头部是当前子项与文件位置，底部是保存栏。 */
+/* 设置页：左侧垂直 tab，右侧面板；卡片撑满页面剩余高度，编辑器才够写。 */
+.settings-page { min-height: calc(100vh - 156px); }
+.settings-layout { display: flex; gap: var(--s5); align-items: stretch; flex: 1 1 auto; min-height: 0; }
+.settings-tabs { width: 200px; flex: none; align-self: flex-start; }
+.settings-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--s3); }
+.settings-body > .hint { margin: 0; }
+.settings-card { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.settings-card .section-body { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 10px; }
+.template-editor { flex: 1; min-height: 320px; height: auto; }
+.settings-card > header .end { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.save-state { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--muted); }
+.save-state .sdot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.save-state.is-dirty { color: var(--warn); }
+.save-state.is-dirty .sdot { background: var(--warn); }
+
+.updates-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: var(--s4); align-items: start; }
+.platform-name { font-family: var(--mono); font-size: var(--fs-sm); font-weight: 600; }
+.slot { padding: var(--s4); }
+.slot + .slot { border-top: 1px solid var(--hair); }
+.slot-head { display: flex; align-items: baseline; gap: var(--s2); margin-bottom: 10px; }
+.slot-title { flex: none; font-size: var(--fs-sm); font-weight: 600; }
+.slot-state { color: var(--muted); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.form-grid { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: var(--s2) var(--s3); }
+.form-grid .field { display: flex; flex-direction: column; }
+.field label { color: var(--muted); font-size: var(--fs-xs); margin-bottom: var(--s1); }
+/* 复选框字段：勾选框与标签同一行，不沿用 .field label 的块级排版。 */
+.field label.check {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.field label.check input[type="checkbox"] { margin: 0; accent-color: var(--accent); }
+.slot .actions { margin-top: var(--s3); }
+.slot .err, .slot .hint { margin-top: var(--s2); }
+
+/* ---------- 登录 ---------- */
+.login-wrap { min-height: 100vh; display: grid; place-items: center; padding: var(--s5); }
+.login {
+  width: min(360px, 100%);
+  padding: var(--s6) var(--s5) var(--s5);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
+}
+.login .brand { justify-content: center; margin-bottom: var(--s5); }
+.login h1 { font-size: var(--fs-md); font-weight: 600; margin-bottom: var(--s1); }
+.login .hint { margin-bottom: var(--s4); }
+.login label { display: block; color: var(--muted); font-size: var(--fs-xs); margin-bottom: var(--s1); }
+.login input[type="password"] { margin-bottom: var(--s3); }
+.login button.primary { width: 100%; padding: 8px; margin-top: var(--s2); }
+.login .err { margin-bottom: var(--s3); }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed;
+  right: var(--s5);
+  bottom: var(--s5);
+  z-index: 80;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  min-width: 260px;
+  max-width: 380px;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--ok);
+  border-radius: var(--r2);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  font-size: var(--fs-sm);
+}
+.toast.err { border-left-color: var(--danger); }
+.toast svg { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--ok); }
+.toast.err svg { color: var(--danger); }
+.toast .body { min-width: 0; }
+.toast .title { font-weight: 600; color: var(--ink); line-height: 1.4; }
+.toast .msg { color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+.toast .close {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--faint);
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1180px) {
+  .devices-page {
+    --dev-cols: 18px minmax(168px, 1.6fr) 112px 78px 72px minmax(116px, 0.9fr) 84px 24px;
+    --dev-gap: 10px;
+  }
+}
+
+@media (max-width: 900px) {
+  .cols { display: none; }
+  .dev-row {
+    position: relative;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px var(--s4);
+    align-items: baseline;
+    padding: 10px 12px 10px 40px;
+    min-height: 0;
+  }
+  .dev-row .cell.name { grid-column: 1 / -1; padding: 0 0 2px; }
+  .drag-handle { position: absolute; top: 10px; left: 10px; }
+  .dev-row .cell.go { position: absolute; top: 10px; right: 10px; }
+  .dev-row .cell[data-label]::before {
+    content: attr(data-label);
+    color: var(--faint);
+    font-size: var(--fs-xs);
+    margin-right: 6px;
+  }
+  /* 窄屏行本身已改双列堆叠，详情不再按桌面端的名列缩进。 */
+  .dev-detail { padding-left: var(--s4); }
+  .group-head { flex-wrap: wrap; row-gap: 3px; padding-top: 7px; padding-bottom: 7px; }
+  /* 窄屏把动作留成「行内靠右」而不是占满一行：放得下就与统计同行，放不下才折行。 */
+  .group-actions { margin-left: auto; }
+  .rows-empty { min-height: 40px; }
+  .list-hint { display: none; }
+  /* 设置页的垂直 tab 在窄屏摊成横向，面板落到下面。 */
+  .settings-layout { flex-direction: column; gap: var(--s3); }
+  .settings-tabs { width: 100%; flex-direction: row; flex-wrap: wrap; align-self: auto; }
+  .settings-tabs .nav { width: auto; }
+}
+
+@media (max-width: 760px) {
+  /* 顶部 tab 放不下时收进汉堡菜单；菜单贴在顶栏下方，点外部或 Escape 收起。 */
+  .app-header { padding: 0 var(--s4); gap: var(--s2); }
+  .nav-toggle { display: inline-flex; }
+  .app-tabs { display: none; }
+  .nav-backdrop {
+    display: block;
+    position: fixed;
+    top: var(--appbar-desktop);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 35;
+    background: none;
+  }
+  .content { padding: var(--s4); }
+  /* 分区卡头部的补充信息（文件路径、发布状态）在窄屏让位给标题。 */
+  .section > header { flex-wrap: wrap; }
+  .settings-card > header .end { display: none; }
+  .page-head { flex-wrap: wrap; }
+  .page-actions { margin-left: 0; width: 100%; }
+  .facts { grid-template-columns: 1fr; }
+  .op-grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .updates-grid { grid-template-columns: minmax(0, 1fr); }
+  .danger-zone { flex-direction: column; gap: var(--s2); }
+}
+
+@media (max-width: 560px) {
+  .dev-row { grid-template-columns: 1fr; }
+  .dev-row .cell.name { grid-column: auto; }
+  .group-add-form { flex-wrap: wrap; }
+  .group-add-form input[type="text"] { width: 100%; }
+  .dialog { padding: var(--s4); }
+  .toast { left: var(--s4); right: var(--s4); max-width: none; }
+}

@@ -1,0 +1,6 @@
+# 仓库根的工具链声明：CI 的 setup-rust-toolchain 在根找它，先装对版本与组件，
+# 避免 cargo 在 client/ 下再因 client/rust-toolchain.toml 触发一次下载。
+# client/ 那份留给单独 rsync 出去的 Linux 构建目录，两处 channel 必须一致。
+[toolchain]
+channel = "1.100.0"
+components = ["rustfmt", "clippy"]

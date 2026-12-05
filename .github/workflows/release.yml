@@ -1,0 +1,68 @@
+name: release
+
+# 只做发版：三个构建 workflow 各自产出 artifact，这里把它们挂到 GitHub Release。
+# 构建逻辑不在这里 —— 改构建去各自的 workflow，改发版只动这个文件。
+
+on:
+  push:
+    tags: ['v*']
+  # 对已发的 tag 补资产：在默认分支上手动跑并填 version，同名资产按 --clobber 覆盖。
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 要发版的版本号（YYYY.MM.DD-N）
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  easytier:
+    uses: ./.github/workflows/build-easytier.yml
+
+  windows:
+    needs: [easytier]
+    uses: ./.github/workflows/build-windows.yml
+    with:
+      version: ${{ inputs.version }}
+    secrets: inherit
+
+  linux:
+    needs: [easytier]
+    uses: ./.github/workflows/build-linux.yml
+    with:
+      version: ${{ inputs.version }}
+    secrets: inherit
+
+  publish:
+    name: Publish
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: dist
+          pattern: mesh-*
+          merge-multiple: true
+
+      # tag 已经钉住版本，资产名不必再带 tag；同名 release 已存在时覆盖资产。
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ -n "$VERSION" ]; then TAG="v$VERSION"; else TAG="$REF_NAME"; fi
+          echo "tag=$TAG"
+          ls -l dist
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "Mesh Client $TAG" --generate-notes
+          fi

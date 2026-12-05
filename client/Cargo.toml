@@ -1,0 +1,77 @@
+# 客户端 workspace：十个成员，依赖方向由 crates/client/tests/dependency_direction.rs 盯着。
+# 划分依据与硬规则见 MODULES.md，不要在这里加“临时共享”的成员。
+[workspace]
+resolver = "2"
+members = [
+  "crates/text",
+  "crates/install",
+  "crates/state",
+  "crates/remote",
+  "crates/etrpc",
+  "crates/core",
+  "crates/engine",
+  "crates/panel",
+  "crates/client",
+  "crates/launcher",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.83"
+
+[workspace.dependencies]
+mesh-text = { path = "crates/text" }
+mesh-install = { path = "crates/install" }
+mesh-state = { path = "crates/state" }
+mesh-remote = { path = "crates/remote" }
+mesh-etrpc = { path = "crates/etrpc" }
+mesh-core = { path = "crates/core" }
+mesh-engine = { path = "crates/engine" }
+mesh-panel = { path = "crates/panel" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+ed25519-dalek = "2"
+rand = "0.8"
+# 凭据封装（contract/device-api.md「凭据封装」）：X25519 + BLAKE2b 派生 +
+# XChaCha20-Poly1305。控制面用同样的原语封（Go 的 x/crypto），两端都不能换。
+# x25519-dalek 只用到自由函数 x25519()，不需要 StaticSecret 那个 feature。
+x25519-dalek = "2"
+blake2 = "0.10"
+chacha20poly1305 = "0.10"
+thiserror = "1"
+fs4 = "0.12"
+# 只解析响应的 Date 头（判断本机时钟偏差）。RFC 7231 的三种日期格式都认，
+# 自己写要把公历换算再写一遍，出错的表现是“时钟偏差算错 → 误判身份失效”。
+httpdate = "1"
+zstd = "0.13"
+tar = "0.4"
+ureq = { version = "2", default-features = false }
+windows-sys = "0.59"
+# 只有 Unix 上的 setsid / kill(-pid) / localtime_r 用得到，但版本要统一钉住。
+libc = "0.2"
+# 面板：回环 HTTP + 编译期嵌入前端产物。tiny_http 写完了 HTTP/1.1 的服务端，
+# 回环面板只需要 guard 与静态兜底，不值得自己写一遍协议。
+tiny_http = "0.12"
+include_dir = "0.7"
+# SIGTERM 是 systemd 停客户端的唯一入口，需要一个能安全唤醒主循环的迭代器线程。
+signal-hook = "0.3"
+# 控制面地址的语法解析：ureq 本来就依赖它，直接用它不增加二进制体积；规范化仍由
+# mesh-remote 自己拼（见 crates/remote/src/lib.rs 的 Endpoint）。
+url = "2"
+# 开发期：属性测试（任意字节进解码器、任意路径进 tar 解包）与整块文本的快照。
+proptest = "1"
+insta = "1"
+
+# 与启动器原有配置一致：体积优先，panic 直接 abort 让启动器的回滚接住。
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

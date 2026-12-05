@@ -1,0 +1,14 @@
+---
+source: crates/remote/src/lib.rs
+expression: "signing_string(\"POST\", \"/api/v1/heartbeat\", \"pubkey-b64\", \"1795541874\", \"abc\",\n\"windows/amd64\", \"hash\", \"2026.11.26-13\", \"cred\",)"
+---
+MESH2
+POST
+/api/v1/heartbeat
+pubkey-b64
+1795541874
+abc
+windows/amd64
+hash
+2026.11.26-13
+cred

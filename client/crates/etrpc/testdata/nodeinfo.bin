@@ -1,0 +1,52 @@
+
+≥
+Í∏ÿµ	10.126.126.4/24"pc1*"›Êõÿ"100.100.100.100(Ü00øÃ2$11111111-1111-4111-8111-111111111111:+ring://11111111-1111-4111-8111-111111111111:tcp://0.0.0.0:11010:udp://0.0.0.0:11010:wg://0.0.0.0:11011:quic://0.0.0.0:11012:ws://0.0.0.0:11011/:wss://0.0.0.0:11012/:faketcp://0.0.0.0:11013:ws://[::]:11011/:tcp://[::]:11010:udp://[::]:11010:wss://[::]:11012/:wg://[::]:11011BŒhostname = "pc1"
+instance_id = "11111111-1111-4111-8111-111111111111"
+dhcp = true
+listeners = [
+    "tcp://0.0.0.0:11010",
+    "udp://0.0.0.0:11010",
+    "wg://0.0.0.0:11011",
+    "quic://0.0.0.0:11012",
+    "ws://0.0.0.0:11011/",
+    "wss://0.0.0.0:11012/",
+    "faketcp://0.0.0.0:11013",
+]
+tcp_whitelist = []
+udp_whitelist = []
+
+[network_identity]
+network_name = "test-net"
+
+[[peer]]
+uri = "udp://peer0.example:11010"
+
+[[peer]]
+uri = "tcp://peer0.example:11010"
+
+[[peer]]
+uri = "udp://peer1.example:11010"
+
+[[peer]]
+uri = "tcp://peer1.example:11010"
+
+[[peer]]
+uri = "udp://peer2.example:11010"
+
+[[peer]]
+uri = "tcp://peer2.example:11010"
+
+[secure_mode]
+enabled = true
+local_private_key = "dGVzdC1vbmx5LWtleS1kby1ub3QtdXNlLTAwMDAwMDA="
+local_public_key = "dGVzdC1vbmx5LXB1YmxpYy1rZXktMDAwMDAwMDAwMA=="
+
+[flags]
+encryption_algorithm = "chacha20"
+J2.7.1-45a6b6f1-20261120R(0@Z8
+ñ˜Ÿ¥ÅÄ‡‡
+ÉÕœ‡
+ÅÄ»‡
+ÅÄ‹‡
+"‹¢ËÎÄÄÄè
+ 

@@ -1,0 +1,37 @@
+[package]
+name = "mesh-remote"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+mesh-text = { workspace = true }
+mesh-install = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+hex = { workspace = true }
+base64 = { workspace = true }
+ed25519-dalek = { workspace = true }
+# 凭据封装的解封一半：X25519、BLAKE2b 派生与 XChaCha20-Poly1305。
+x25519-dalek = { workspace = true }
+blake2 = { workspace = true }
+chacha20poly1305 = { workspace = true }
+rand = { workspace = true }
+thiserror = { workspace = true }
+httpdate = { workspace = true }
+# 两个平台统一用 rustls + 系统根证书。
+#
+# 别改成 Windows 走 native-tls：ureq 的 `native-tls` feature 只是把 schannel 编进来，
+# **不会**成为默认 provider——它要求调用方自己在 `AgentBuilder` 上 `.tls_connector()`。
+# 只启它不启 `tls` 的话，默认 provider 是那个一律报「no TLS backend is configured」
+# 的占位实现，而请求正是在那里失败的。2026-11-26 在 Windows 上就是这么炸的。
+ureq = { workspace = true, features = ["tls", "native-certs"] }
+# 控制面地址的语法解析与主机分类：ureq 本来就依赖它，二进制不增加体积。
+# 规范化字符串仍由本 crate 自己拼（见 Endpoint），不序列化 Url。
+url = { workspace = true }
+
+[dev-dependencies]
+# 属性测试：任意输入不 panic；与测试内的旧解析器逐条比对接受/拒绝与规范形式。
+proptest = { workspace = true }
+# 设备请求签名原文的十行顺序就是契约：整块文本快照，改动一眼可见。
+insta = { workspace = true }

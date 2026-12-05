@@ -1,0 +1,19 @@
+# 单仓库：根文档与 docs/ 在顶层，客户端在 client/、控制面在 server/，两者都入库。
+# 出包脚本与产物按 AGENTS.md 的约定不入库（build/ 里还有发布私钥）。
+/build/
+/dist/
+/.tmp/
+/.mock/
+/.cache/
+/.dsh-notes/
+# 本机工作约定：含线上设备、地址与操作细节，只留在本机。
+/AGENTS.md
+/PENDING.md
+# 旧的 Go 客户端副本：自己有仓库，只作参考。
+/.client-prototype/
+
+# 本机杂项
+*.log
+Thumbs.db
+.DS_Store
+*.swp

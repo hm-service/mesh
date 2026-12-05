@@ -1,0 +1,5 @@
+---
+source: crates/install/src/signing.rs
+expression: files_digest(&map)
+---
+442a109466d320336abdcbad56bdb6cf6fdbf262a50232c599000820f85f31c0

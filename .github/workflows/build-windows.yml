@@ -1,0 +1,231 @@
+name: build-windows
+
+# Windows 发行工件：控制面发布包（tar.zst）、便携 zip、NSIS 安装包，外加一份可直接
+# 抄进控制台发布页的签名信息。mini 内核由 build-easytier 产出，这里只负责取用。
+
+on:
+  # 由 release 调用；version 不传时从 tag 名解析。
+  workflow_call:
+    inputs:
+      version:
+        description: 发布版本号（YYYY.MM.DD-N）
+        required: false
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 发布版本号（YYYY.MM.DD-N）
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Resolve the version
+        id: version
+        shell: pwsh
+        run: |
+          $input = '${{ inputs.version }}'
+          $tag = '${{ github.ref_name }}'
+          $version = if ($input) { $input } elseif ($tag -like 'v*') { $tag.Substring(1) } else { '' }
+          if (-not $version) { throw '需要 version：tag 触发，或手动运行填 version' }
+          if ($version -notmatch '^\d{4}\.\d{2}\.\d{2}-\d{1,4}$') { throw "版本号不合规: $version" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      # 签名工具在 server/ 里：本机出包也是 go -C server run ./tools/signpkg，
+      # CI 用同一份实现，不在客户端这边再写一遍签名。
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: client/frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        working-directory: client/frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the panel
+        working-directory: client/frontend
+        run: pnpm run build
+
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: client
+
+      # 打补丁编出来的 mini 内核：包里的 easytier-core.exe 就是它。
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: easytier-mini-windows
+          path: runtime
+
+      # WinTun 与 WinDivert 不参与编译，随上游的 Windows 发行包走；仍然按
+      # SHA256SUMS 校验，避免拿到的运行时与钉住的内核版本错开。
+      - name: Fetch the upstream runtime DLLs
+        shell: pwsh
+        run: |
+          $release = 'v2.7.1'
+          $zip = "easytier-windows-x86_64-$release.zip"
+          $base = "https://github.com/EasyTier/EasyTier/releases/download/$release"
+          Invoke-WebRequest "$base/$zip" -OutFile et.zip
+          Invoke-WebRequest "$base/SHA256SUMS" -OutFile sums
+          $want = ((Select-String -Path sums -Pattern ([regex]::Escape($zip))).Line -split '\s+')[0]
+          $got = (Get-FileHash et.zip -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne $want.ToLower()) { throw "sha256 不符: $got != $want" }
+          Expand-Archive et.zip -DestinationPath et -Force
+          Get-ChildItem et -Recurse -File |
+            Where-Object { $_.Name -in @('wintun.dll', 'Packet.dll', 'WinDivert64.sys') } |
+            Copy-Item -Destination runtime -Force
+          if (-not (Test-Path runtime/wintun.dll)) { throw '上游压缩包里没有 wintun.dll' }
+
+      - name: Build the client and the launcher
+        working-directory: client
+        env:
+          MESH_VERSION: ${{ steps.version.outputs.version }}
+        run: cargo build --release -p mesh-client -p mesh-launcher
+
+      - name: Write the release key
+        shell: pwsh
+        env:
+          MESH_RELEASE_KEY: ${{ secrets.MESH_RELEASE_KEY }}
+        run: |
+          if (-not $env:MESH_RELEASE_KEY) { throw '缺少 MESH_RELEASE_KEY secret：清单签名必须用发布私钥' }
+          [System.IO.File]::WriteAllBytes("$env:RUNNER_TEMP\release.key", [System.Convert]::FromBase64String($env:MESH_RELEASE_KEY))
+
+      # 安装根的形状：启动器在根，客户端与内核在 bin/alice。
+      - name: Assemble the install root
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          New-Item -ItemType Directory -Force stage\bin\alice | Out-Null
+          Copy-Item runtime\easytier-mini.exe stage\bin\alice\easytier-core.exe
+          Copy-Item runtime\wintun.dll, runtime\Packet.dll, runtime\WinDivert64.sys stage\bin\alice\
+          Copy-Item client\target\release\mesh-client.exe stage\bin\alice\mesh-client.exe
+          Copy-Item client\target\release\mesh.exe stage\mesh.exe
+          Set-Content -Path stage\bin\current -Value 'alice' -NoNewline -Encoding ascii
+          $files = [ordered]@{}
+          Get-ChildItem stage\bin\alice -File | Sort-Object Name | ForEach-Object {
+            $files[$_.Name] = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+          }
+          $manifest = [ordered]@{
+            version = $env:VERSION; slot = 'client'; platform = 'windows/amd64'
+            files = $files; signature = ''
+          } | ConvertTo-Json -Depth 4
+          Set-Content stage\bin\alice\version.json -Value $manifest -Encoding utf8 -NoNewline
+          $root = (Get-Location).Path
+          & (Get-Command go).Source -C server run ./tools/signpkg -key "$env:RUNNER_TEMP\release.key" -manifest "$root\stage\bin\alice\version.json" -slot client -platform windows/amd64
+
+      # 控制面发布用的包：包根就是 bin/ 的内容。确定性规则与 build/release.ps1 相同
+      # （条目按名字排序、mtime 与属主钉死、Ustar、zstd 单线程），同一份 bin/ 两次
+      # 打出的 sha256 必须一致。
+      - name: Pack the release tarball
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          choco install zstandard --no-progress -y | Out-Null
+          $zstd = (Get-Command zstd).Source
+          $tarPath = Join-Path $env:RUNNER_TEMP 'mesh-client.tar'
+          $epoch = [DateTimeOffset]::new(2020, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
+          $mode = [System.IO.UnixFileMode]'UserRead, UserWrite, UserExecute, GroupRead, GroupExecute, OtherRead, OtherExecute'
+          $stream = [System.IO.File]::Create($tarPath)
+          $writer = [System.Formats.Tar.TarWriter]::new($stream)
+          try {
+            foreach ($file in (Get-ChildItem stage\bin\alice -File | Sort-Object Name)) {
+              $entry = [System.Formats.Tar.UstarTarEntry]::new(
+                [System.Formats.Tar.TarEntryType]::RegularFile, $file.Name)
+              $entry.ModificationTime = $epoch
+              $entry.Mode = $mode
+              $entry.DataStream = [System.IO.File]::OpenRead($file.FullName)
+              $writer.WriteEntry($entry)
+              $entry.DataStream.Dispose()
+            }
+          } finally {
+            $writer.Dispose()
+          }
+          $out = "mesh-client-$env:VERSION-windows-amd64.tar.zst"
+          & $zstd -q -f -19 -T1 $tarPath -o $out
+          if ($LASTEXITCODE -ne 0) { throw 'zstd 失败' }
+
+      # 面板只收 URL 与签名：签名覆盖槽位、平台、版本与摘要，和本机 publish.ps1 算的
+      # 是同一段原文。这里把两个值写进一个文件，发布时照抄即可。
+      - name: Sign the release tarball
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $pkg = "mesh-client-$env:VERSION-windows-amd64.tar.zst"
+          $sha = (Get-FileHash $pkg -Algorithm SHA256).Hash.ToLower()
+          $sig = (& (Get-Command go).Source -C server run ./tools/signpkg -key "$env:RUNNER_TEMP\release.key" -slot client -platform windows/amd64 -version $env:VERSION -sha256 $sha) | Select-Object -Last 1
+          if ($sig.Trim().Length -ne 128) { throw "签名形状不对: $sig" }
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$env:VERSION/$pkg"
+          @(
+            "platform=windows/amd64",
+            "version=$env:VERSION",
+            "url=$url",
+            "sha256=$sha",
+            "signature=$($sig.Trim())"
+          ) | Set-Content publish-windows.txt -Encoding utf8
+
+      # 便携包：解开就是安装根（启动器在根、槽在 bin/alice），与安装包的内容同一份，
+      # 只是不写注册表、不建快捷方式。
+      - name: Zip the portable package
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $out = Join-Path (Get-Location).Path "mesh-portable-$env:VERSION-windows-amd64.zip"
+          [System.IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path stage).Path, $out, 'Optimal', $false)
+
+      - name: Build the installer
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          choco install nsis --no-progress -y | Out-Null
+          $makensis = 'C:\Program Files (x86)\NSIS\makensis.exe'
+          if (-not (Test-Path $makensis)) { throw "找不到 $makensis" }
+          # 安装包的版本资源要四段十进制数：2026.11.29-15 -> 2026.11.29.15
+          $version4 = $env:VERSION -replace '^(\d{4}\.\d{2}\.\d{2})-(\d{1,4})$', '$1.$2'
+          # .nsi 的 STAGE 是「启动器在根、槽在 alice\」：安装根是 stage/，这里铺一层。
+          $setup = Join-Path (Get-Location).Path 'setup-stage'
+          Remove-Item -Recurse -Force $setup -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force (Join-Path $setup 'alice') | Out-Null
+          Copy-Item stage\mesh.exe $setup
+          Copy-Item stage\bin\alice\* $setup\alice\
+          & $makensis /V2 /INPUTCHARSET UTF8 "/DVERSION=$env:VERSION" "/DVERSION4=$version4" "/DSTAGE=$setup" "/DOUTFILE=$PWD\mesh-setup-$env:VERSION-windows-amd64.exe" "$PWD\client\packaging\mesh.nsi"
+          if ($LASTEXITCODE -ne 0) { throw 'makensis 失败' }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mesh-windows
+          path: |
+            mesh-client-*-windows-amd64.tar.zst
+            mesh-portable-*.zip
+            mesh-setup-*.exe
+            publish-windows.txt
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,11 @@
+# musl 目标要用 musl-gcc 当 linker，否则 rustc 会用宿主机的 cc 去链 glibc，
+# 出来的是一个照样依赖 GLIBC_2.39 的“静态”二进制。搬自 client-launcher/。
+[target.x86_64-unknown-linux-musl]
+linker = "musl-gcc"
+
+# 可复现构建：Windows 的链接器默认把当前时间写进 COFF 头，并给 PDB 生成一个随机
+# GUID，同一个 commit 两次构建的 sha256 因此不同。`/Brepro` 用哈希替代时间戳，
+# 实测跨目录、跨时间两次构建字节完全一致。控制面按版本记着包的摘要，可复现意味着
+# 「同一个 commit 重跑发布」不会换掉资产，也就不会让已发的设备校验失败。
+[target.'cfg(windows)']
+rustflags = ["-C", "link-arg=/Brepro"]

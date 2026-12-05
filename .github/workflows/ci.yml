@@ -1,0 +1,161 @@
+name: ci
+
+# 每次 push 与 PR 都验证「编得过、测试绿」。发行包不在这个 workflow 里：
+# 发版走 release.yml，它调用三个独立的构建 workflow。
+
+on:
+  push:
+    paths:
+      - "client/**"
+      - ".github/workflows/**"
+  pull_request:
+    paths:
+      - "client/**"
+      - ".github/workflows/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # 前端只有 pnpm-lock.yaml，npm ci 复现不了依赖。
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: client/frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        working-directory: client/frontend
+        run: pnpm install --frozen-lockfile
+
+      # crates/panel 用 include_dir! 把产物嵌进二进制：没有 dist 就编不过。
+      - name: Build the panel
+        working-directory: client/frontend
+        run: pnpm run build
+
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: client
+
+      - name: Format
+        working-directory: client
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        working-directory: client
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Test
+        working-directory: client
+        run: cargo test --all
+
+  windows:
+    name: Windows client
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: client/frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        working-directory: client/frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the panel
+        working-directory: client/frontend
+        run: pnpm run build
+
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: client
+
+      # 版本号只进 VERSIONINFO 与 --help：真实版本在 bin/version.json，运行时读。
+      # 整个 workspace 都编：启动器的提权、安装与回滚路径只有 Windows 才编得出来。
+      - name: Build
+        working-directory: client
+        env:
+          MESH_VERSION: ci-${{ github.sha }}
+        run: cargo build --release --workspace
+
+      # 自启 XML、Job 对象、进程树这些只有 Windows 上跑得动，check job 覆盖不到。
+      - name: Test
+        working-directory: client
+        run: cargo test --all
+
+  linux:
+    name: Linux client
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: client/frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        working-directory: client/frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the panel
+        working-directory: client/frontend
+        run: pnpm run build
+
+      # .cargo/config.toml 把 musl 目标的 linker 指到 musl-gcc；发行版要的是静态二进制
+      # （目标机最低 CentOS 9 的 glibc 2.34），所以这里就按 musl 编，不给 glibc 留口子。
+      - name: Install musl tools
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
+        with:
+          target: x86_64-unknown-linux-musl
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: client
+          key: linux-musl
+
+      # 启动器也一起编：它是 musl 静态二进制，gnu 目标下能过不代表 musl 下能过，
+      # 而发版时 build-linux 编的正是这两个。
+      - name: Build
+        working-directory: client
+        run: cargo build --release -p mesh-client -p mesh-launcher --target x86_64-unknown-linux-musl

@@ -1,0 +1,47 @@
+[package]
+name = "mesh-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+mesh-text = { workspace = true }
+# 依赖集合就是 MODULES.md 第 1 节那张图里指向 engine 的全部边。
+mesh-install = { workspace = true }
+mesh-state = { workspace = true }
+mesh-remote = { workspace = true }
+mesh-core = { workspace = true }
+mesh-etrpc = { workspace = true }
+serde = { workspace = true }
+# 服务清单的边界校验要算规范序列化后的字节数（contract/server.md「服务清单」）。
+serde_json = { workspace = true }
+# 清单里 http 地址的语法检查：与 remote 的 Endpoint 用同一个解析器。
+url = { workspace = true }
+# 服务页的 http 探测：与心跳同一个客户端（rustls + 系统根证书，跟随跳转）。
+ureq = { workspace = true, features = ["tls", "native-certs"] }
+# 更新包的摘要（客户端自己算一遍再交给启动器）。
+sha2 = { workspace = true }
+hex = { workspace = true }
+
+# 本地时间（日志时间列，Go 用 time.Now().Format("15:04:05")）与 Unix 上的进程信号；
+# Win32_Globalization 是自启模块解 schtasks 输出用的（它按控制台代码页输出）。
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_System_SystemInformation",
+] }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+[dev-dependencies]
+# 测试要自己签一份发布声明：发布私钥不在这台机器上，只有测试密钥对能让
+# 「有效签名被接受」这条路径跑到。
+ed25519-dalek = { workspace = true }
+# 任务计划 XML 的整段快照：元素顺序同样被 schtasks 的 XSD 约束。
+insta = { workspace = true }
+
+# 测试里判断子进程还在不在（kill(pid, 0)）也要它。
+[target.'cfg(unix)'.dev-dependencies]
+libc = { workspace = true }

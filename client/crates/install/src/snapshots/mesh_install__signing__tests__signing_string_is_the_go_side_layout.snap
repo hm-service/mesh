@@ -1,0 +1,9 @@
+---
+source: crates/install/src/signing.rs
+expression: "signing_string(SLOT_CLIENT, \"windows/amd64\", \"2026.11.27-103\", \"ab\")"
+---
+MESH3
+client
+windows/amd64
+2026.11.27-103
+ab

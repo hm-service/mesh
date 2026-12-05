@@ -1,0 +1,171 @@
+name: build-linux
+
+# Linux 发行工件：控制面发布包（tar.zst）与便携 tar.gz。Linux 包用完整版内核 ——
+# mini 永远不是 manager，种子节点签不出凭据。
+
+on:
+  # 由 release 调用；version 不传时从 tag 名解析。
+  workflow_call:
+    inputs:
+      version:
+        description: 发布版本号（YYYY.MM.DD-N）
+        required: false
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 发布版本号（YYYY.MM.DD-N）
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Resolve the version
+        id: version
+        run: |
+          version='${{ inputs.version }}'
+          tag='${{ github.ref_name }}'
+          if [[ -z "$version" && "$tag" == v* ]]; then version="${tag#v}"; fi
+          if [[ -z "$version" ]]; then echo '需要 version：tag 触发，或手动运行填 version'; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: client/frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        working-directory: client/frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the panel
+        working-directory: client/frontend
+        run: pnpm run build
+
+      # 目标机最低 CentOS 9 的 glibc 2.34，所以按 musl 编静态二进制。
+      - name: Install musl tools
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
+        with:
+          target: x86_64-unknown-linux-musl
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: client
+          key: linux-musl
+
+      - name: Build the client and the launcher
+        working-directory: client
+        env:
+          MESH_VERSION: ${{ steps.version.outputs.version }}
+        run: cargo build --release -p mesh-client -p mesh-launcher --target x86_64-unknown-linux-musl
+
+      # 与 Windows 用的是同一份 mini 内核：它只是上游的一个 profile，不是 Windows 专属。
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: easytier-mini-linux
+          path: runtime
+
+      - name: Make the kernel executable
+        run: chmod 755 runtime/easytier-mini
+
+      - name: Write the release key
+        env:
+          MESH_RELEASE_KEY: ${{ secrets.MESH_RELEASE_KEY }}
+        run: |
+          if [ -z "$MESH_RELEASE_KEY" ]; then echo '缺少 MESH_RELEASE_KEY secret'; exit 1; fi
+          echo "$MESH_RELEASE_KEY" | base64 -d > release.key
+
+      - name: Assemble the install root
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p pkg/bin/alice
+          cp client/target/x86_64-unknown-linux-musl/release/mesh pkg/mesh
+          cp client/target/x86_64-unknown-linux-musl/release/mesh-client pkg/bin/alice/mesh-client
+          cp runtime/easytier-mini pkg/bin/alice/easytier-core
+          printf 'alice' > pkg/bin/current
+          chmod 755 pkg/mesh pkg/bin/alice/mesh-client pkg/bin/alice/easytier-core
+          chmod 644 pkg/bin/current
+          manifest='{"version":"'"$VERSION"'","slot":"client","platform":"linux/amd64","files":{'
+          first=1
+          for f in easytier-core mesh-client; do
+            sum=$(sha256sum "pkg/bin/alice/$f" | cut -d' ' -f1)
+            if [ $first -eq 0 ]; then manifest+=','; fi
+            manifest+='"'"$f"'":"'"$sum"'"'
+            first=0
+          done
+          manifest+='},"signature":""}'
+          printf '%s' "$manifest" > pkg/bin/alice/version.json
+          (cd server && go run ./tools/signpkg -key "$GITHUB_WORKSPACE/release.key" -manifest "$GITHUB_WORKSPACE/pkg/bin/alice/version.json" -slot client -platform linux/amd64)
+
+      # 控制面发布用的包：包根就是 bin/ 的内容，条目按名字排序、mtime 与属主钉死，
+      # 与 build/release.ps1 的确定性规则一致。
+      - name: Pack the release tarball
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          tar_file="$PWD/pkg.tar"
+          (cd pkg/bin/alice && tar --format=ustar --sort=name --mtime='2020-01-01 00:00:00Z'             --owner=0 --group=0 --numeric-owner -cf "$tar_file" *)
+          zstd -q -f -19 -T1 pkg.tar -o "mesh-client-$VERSION-linux-amd64.tar.zst"
+
+      # 面板只收 URL 与签名：这里把两个值写进一个文件，发布时照抄即可。
+      - name: Sign the release tarball
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          pkg="mesh-client-$VERSION-linux-amd64.tar.zst"
+          sha=$(sha256sum "$pkg" | cut -d' ' -f1)
+          sig=$(cd server && go run ./tools/signpkg -key "$GITHUB_WORKSPACE/release.key"             -slot client -platform linux/amd64 -version "$VERSION" -sha256 "$sha")
+          if [ "${#sig}" -ne 128 ]; then echo "签名形状不对: $sig"; exit 1; fi
+          {
+            echo "platform=linux/amd64"
+            echo "version=$VERSION"
+            echo "url=https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/$pkg"
+            echo "sha256=$sha"
+            echo "signature=$sig"
+          } > publish-linux.txt
+
+      # 便携包：解开就是安装根（启动器在根、槽在 bin/alice），与 tar.zst 里的槽内容同一份。
+      - name: Tarball the portable package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          tar -czf "mesh-portable-$VERSION-linux-amd64.tar.gz" -C pkg mesh bin
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mesh-linux
+          path: |
+            mesh-client-*-linux-amd64.tar.zst
+            mesh-portable-*-linux-amd64.tar.gz
+            publish-linux.txt
+          if-no-files-found: error
+          retention-days: 7

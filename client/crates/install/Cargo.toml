@@ -1,0 +1,37 @@
+[package]
+name = "mesh-install"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+# 安装树的 DACL 判据：启动器在 exec 之前也要用，所以放在这个两边都依赖的 crate 里。
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_System_Threading",
+] }
+
+[target.'cfg(unix)'.dependencies]
+# 有效用户 ID 只有 libc 能给；安装树校验要拿它比对文件属主。
+libc = { workspace = true }
+
+[dependencies]
+# 文案从语言清单取，代码里不写中文（见 docs/i18n.md）。
+mesh-text = { workspace = true }
+# 只有两件事跨平台不一样：锁（LockFileEx / flock）与版本清单的 JSON 编解码。
+# 前者交给 fs4，后者是 serde_json。
+fs4 = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+# 清单签名。启动器也要验，所以验签代码在这里而不是 mesh-remote：那条线会把
+# ureq、serde、rand、httpdate 全拖进一个只需要 verifier 的二进制。
+ed25519-dalek = { workspace = true }
+hex = { workspace = true }
+sha2 = { workspace = true }
+
+[dev-dependencies]
+# 签名原文的顺序就是契约：整块文本做快照，改顺序会一眼看见。
+insta = { workspace = true }
