@@ -1,7 +1,7 @@
 name: build-client-windows
 
-# Windows 发行工件：控制面发布包（tar.zst）、便携 zip、NSIS 安装包，外加一份可直接
-# 抄进控制台发布页的签名信息。mini 内核由 build-minimal-easytier 产出，这里只负责取用。
+# Windows 发行工件：控制面发布包（tar.zst）、便携 zip、NSIS 安装包，外加可直接抄进
+# 发布页的签名信息。mini 内核由 build-minimal-easytier-windows.yml 产出，这里只取用。
 
 on:
   # 由 release 调用；version 不传时从 tag 名解析。
@@ -43,8 +43,8 @@ jobs:
           if ($version -notmatch '^\d{4}\.\d{2}\.\d{2}-\d{1,4}$') { throw "版本号不合规: $version" }
           "version=$version" >> $env:GITHUB_OUTPUT
 
-      # 签名工具在 server/ 里：本机出包也是 go -C server run ./tools/signpkg，
-      # CI 用同一份实现，不在客户端这边再写一遍签名。
+      # 签名工具在 server/：本机出包同样是 go -C server run ./tools/signpkg，
+      # CI 用同一份实现，不在客户端再写一遍。
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: server/go.mod
@@ -74,14 +74,14 @@ jobs:
         with:
           workspaces: client
 
-      # 打补丁编出来的 mini 内核：包里的 easytier-core.exe 就是它。
+      # 包里的 easytier-core.exe 就是打补丁编出的 mini 内核。
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: easytier-mini-windows
           path: runtime
 
-      # WinTun 与 WinDivert 不参与编译，随上游的 Windows 发行包走；仍然按
-      # SHA256SUMS 校验，避免拿到的运行时与钉住的内核版本错开。
+      # WinTun 与 WinDivert 不参与编译，取自上游 Windows 发行包，并按 SHA256SUMS 校验，
+      # 避免运行时与钉住的内核版本错开。
       - name: Fetch the upstream runtime DLLs
         shell: pwsh
         run: |
@@ -137,9 +137,9 @@ jobs:
           $root = (Get-Location).Path
           & (Get-Command go).Source -C server run ./tools/signpkg -key "$env:RUNNER_TEMP\release.key" -manifest "$root\stage\bin\alice\version.json" -slot client -platform windows/amd64
 
-      # 控制面发布用的包：包根就是 bin/ 的内容。确定性规则与 build/release.ps1 相同
-      # （条目按名字排序、mtime 与属主钉死、Ustar、zstd 单线程），同一份 bin/ 两次
-      # 打出的 sha256 必须一致。
+      # 控制面发布包：包根为 bin/ 的内容；确定性规则与 build/release.ps1 一致
+      # （条目按名字排序、mtime 与属主钉死、Ustar、zstd 单线程），同一份 bin/ 两次打包的
+      # sha256 必须相同。
       - name: Pack the release tarball
         shell: pwsh
         env:
@@ -169,8 +169,8 @@ jobs:
           & $zstd -q -f -19 -T1 $tarPath -o $out
           if ($LASTEXITCODE -ne 0) { throw 'zstd 失败' }
 
-      # 面板只收 URL 与签名：签名覆盖槽位、平台、版本与摘要，和本机 publish.ps1 算的
-      # 是同一段原文。这里把两个值写进一个文件，发布时照抄即可。
+      # 签名覆盖槽位、平台、版本与摘要，与本机 build/publish.ps1 算的是同一段原文；
+      # 结果写成 publish-windows.txt，发布时照抄。
       - name: Sign the release tarball
         shell: pwsh
         env:
@@ -189,7 +189,7 @@ jobs:
             "signature=$($sig.Trim())"
           ) | Set-Content publish-windows.txt -Encoding utf8
 
-      # 便携包：解开就是安装根（启动器在根、槽在 bin/alice），与安装包的内容同一份，
+      # 便携包：解开即安装根（启动器在根、槽在 bin/alice），与安装包同一份内容，
       # 只是不写注册表、不建快捷方式。
       - name: Zip the portable package
         shell: pwsh
@@ -208,9 +208,9 @@ jobs:
           choco install nsis --no-progress -y | Out-Null
           $makensis = 'C:\Program Files (x86)\NSIS\makensis.exe'
           if (-not (Test-Path $makensis)) { throw "找不到 $makensis" }
-          # 安装包的版本资源要四段十进制数：2026.11.29-15 -> 2026.11.29.15
+          # 安装包的版本资源要四段十进制数：2026.11.29-15 → 2026.11.29.15
           $version4 = $env:VERSION -replace '^(\d{4}\.\d{2}\.\d{2})-(\d{1,4})$', '$1.$2'
-          # .nsi 的 STAGE 是「启动器在根、槽在 alice\」：安装根是 stage/，这里铺一层。
+          # .nsi 的 STAGE 指「启动器在根、槽在 alice\」：安装根是 stage/，这里铺一层。
           $setup = Join-Path (Get-Location).Path 'setup-stage'
           Remove-Item -Recurse -Force $setup -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force (Join-Path $setup 'alice') | Out-Null

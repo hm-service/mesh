@@ -1,6 +1,6 @@
 name: build-minimal-easytier-linux
 
-# 打补丁编 easytier-mini 的 Linux 产物（musl 静态）：Linux 客户端包里的 easytier-core 就是它。
+# 打补丁编 easytier-mini 的 Linux 产物（musl 静态）：Linux 客户端包里的 easytier-core 即此。
 # 由 release 调用；改上游版本时可手动跑一次，确认补丁仍能正向应用。
 
 on:
@@ -44,7 +44,7 @@ jobs:
           version: '35.1'
           repo-token: ${{ github.token }}
 
-      # lld：上游 mini 的 build.rs 给 musl 目标加了 --pack-dyn-relocs=relr，GNU ld 不认。
+      # lld：上游 mini 的 build.rs 给 musl 目标加 --pack-dyn-relocs=relr，GNU ld 不认。
       - name: Install musl tools
         run: sudo apt-get update && sudo apt-get install -y musl-tools lld
 
@@ -52,9 +52,8 @@ jobs:
         with:
           target: x86_64-unknown-linux-musl
 
-      # 两件事一次做完：清掉 action 默认的 -D warnings（上游代码带 warning，不是我们的改动
-      # 引入的），并让 musl-gcc 把链接交给 lld。target 与 rustflags 一起给会丢掉 target 的
-      # 安装，所以单独一步。
+      # 一步做完两件事：清掉 action 默认的 -D warnings（上游自带告警，非本补丁引入），
+      # 并让 musl-gcc 把链接交给 lld。target 与 rustflags 同时给会丢掉 target 安装，故拆开。
       - name: Set up rustflags
         run: echo "RUSTFLAGS=-C link-arg=-fuse-ld=lld" >> "$GITHUB_ENV"
 
@@ -62,8 +61,8 @@ jobs:
         with:
           workspaces: upstream
 
-      # 上游自带 rust-toolchain.toml（1.95 + minimal 组件），cargo 在 upstream/ 里会切到
-      # 那一条：musl target 必须装在那个工具链上，装在仓库根的那个上没有用。
+      # 上游自带 rust-toolchain.toml（1.95 + minimal 组件），cargo 在 upstream/ 下切到那一份；
+      # musl target 必须装在这份工具链上，装仓库根的那份无效。
       - name: Add the musl target to the upstream toolchain
         working-directory: upstream
         run: rustup target add x86_64-unknown-linux-musl

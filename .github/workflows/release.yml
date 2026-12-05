@@ -1,12 +1,12 @@
 name: release
 
-# 只做发版：四个构建 workflow 各自产出 artifact，这里编排它们并挂到 GitHub Release。
-# 构建逻辑都在各自的 workflow 里；本文件只决定顺序与上传。
+# 只做发版：内核与客户端四个构建 workflow 各自产出 artifact，这里编排顺序并挂到
+# GitHub Release。构建逻辑都在各自的 workflow 里，本文件只决定先后与上传。
 
 on:
   push:
     tags: ['v*']
-  # 对已发的 tag 补资产：在默认分支上手动跑并填 version，同名资产按 --clobber 覆盖。
+  # 补发已发 tag 的资产：在默认分支手动运行并填 version，同名资产按 --clobber 覆盖。
   workflow_dispatch:
     inputs:
       version:
@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # 内核先出：两个平台的客户端包都要装它。
+  # 内核先出：两个平台的客户端包都要装自己那份内核。
   easytier-windows:
     uses: ./.github/workflows/build-minimal-easytier-windows.yml
 
@@ -55,7 +55,7 @@ jobs:
           pattern: mesh-*
           merge-multiple: true
 
-      # tag 已经钉住版本，资产名不必再带 tag；同名 release 已存在时覆盖资产。
+      # tag 已钉住版本，资产名不再带 tag；release 已存在时只覆盖同名资产。
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}

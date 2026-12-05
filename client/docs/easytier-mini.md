@@ -39,6 +39,6 @@ EasyTier 在装载有效 TOML 时确定网络身份。`[network_identity]` 存�
 
 本机 Windows 构建在 Mesh 根目录执行 `.\build\easytier.ps1`。脚本根据锁定提交应用补丁，使用 `cargo build --profile mini -p easytier-mini` 编译，将产物放到 `dist/runtime/windows-amd64/easytier-core.exe`。`PROTOC`、`VC_LTL` 和 `YY_THUNKS` 需指向本机依赖，由脚本补充默认路径。补丁会影响依赖解析，构建允许更新上游锁文件。
 
-CI 使用[同一上游声明与补丁](../../.github/workflows/build-minimal-easytier.yml)，另构建 Linux musl 产物。调整上游版本时先更新 `upstream.txt`，在干净的上游树中应用补丁并验证补丁可正向应用。对于已打补丁的工作树，可用反向 `git apply --check` 区分已应用与上下文不匹配。
+CI 使用[同一上游声明与补丁](../../.github/workflows/build-minimal-easytier-linux.yml)，另构建 Linux musl 产物。调整上游版本时先更新 `upstream.txt`，在干净的上游树中应用补丁并验证补丁可正向应用。对于已打补丁的工作树，可用反向 `git apply --check` 区分已应用与上下文不匹配。
 
 产物检查包括 `--version` 输出 `easytier-mini` 的版本、`--credential` 参数被拒绝。入网检查使用独立网络和 RPC 端点，可在 `no_tun = true` 下从客户端的 `/api/dashboard` 核对节点及主机名。

@@ -1,5 +1,7 @@
 name: build-server-image
 
+# 控制面镜像：多架构构建后同时推 GHCR 与阿里云 ACR；镜像名固定 mesh-server，不跟仓库名。
+
 on:
     push:
         branches:
@@ -9,9 +11,8 @@ on:
             - ".github/workflows/build-server-image.yml"
     workflow_dispatch:
 
-# action 一律用 commit SHA 引用（后面注释版本 tag）：tag 可以被上游重指，
-# SHA 不会。升级时用 `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha` 取新值，
-# 同时更新注释。
+# action 一律用 commit SHA 引用，后面注释版本 tag：tag 可被上游重指，SHA 不会。
+# 升级时用 `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha` 取新值并更新注释。
 jobs:
     test-go:
         runs-on: ubuntu-latest
@@ -30,7 +31,7 @@ jobs:
                   cache: true
                   cache-dependency-path: server/go.sum
 
-            # go:embed 要求编译期 frontend/dist 里有可嵌入文件
+            # go:embed 要求编译期 frontend/dist 里已有文件，先放一个占位。
             - name: Stub frontend/dist
               working-directory: server
               run: mkdir -p frontend/dist && touch frontend/dist/STUB
@@ -90,12 +91,12 @@ jobs:
             - name: Set up Docker Buildx
               uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-            # 多架构构建时，amd64 runner 上要用 QEMU 跑 arm64 的运行时阶段（apk add）。
-            # 但构建阶段本身在 $BUILDPLATFORM 上跑，不经过模拟。
+            # 多架构构建：arm64 的运行时阶段（apk add）在 amd64 runner 上要靠 QEMU；
+            # 构建阶段跑在 $BUILDPLATFORM 上，不经过模拟。
             - name: Set up QEMU
               uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
-            # 登录到 GHCR
+            # GHCR：供 GitHub 侧引用。
             - name: Log in to GitHub Container Registry (GHCR)
               uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
               with:
@@ -103,8 +104,7 @@ jobs:
                   username: ${{ github.actor }}
                   password: ${{ secrets.GITHUB_TOKEN }}
 
-            # 登录到阿里云 ACR：部署机在国内，从 ghcr.io 拉取既慢又不稳，ACR 作为
-            # 同一份镜像的第二来源；两个仓库在同一次构建里一起推。
+            # ACR：部署机在国内，从 ghcr.io 拉既慢又不稳；同一份镜像在同一次构建里两处一起推。
             - name: Log in to ACR
               uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
               with:
@@ -112,7 +112,7 @@ jobs:
                   username: ${{ secrets.ALIYUN_REGISTRY_USER }}
                   password: ${{ secrets.ALIYUN_REGISTRY_PASSWORD }}
 
-            # 获取当前日期 (yyyy-MM-dd) 并强制仓库所有者名小写
+            # tag 用日期而非 commit；owner 必须小写，GHCR 路径区分大小写。
             - name: Prepare Image Tags
               id: prep
               run: |
@@ -139,9 +139,8 @@ jobs:
                   cache-from: type=gha
                   cache-to: type=gha,mode=max
 
-            # 部署清单按 digest 引用镜像。把本次构建的 manifest list digest 写进
-            # run 页面，部署时从这里取；也可在部署机上 `podman image inspect`
-            # 取 `{{index .RepoDigests 0}}`。
+            # 部署清单按 digest 固定版本：本次 manifest list 的 digest 写进 run 摘要，部署时取用；
+            # 部署机上也可用 `podman image inspect` 取 `{{index .RepoDigests 0}}`。
             - name: Record image digest
               run: |
                   {

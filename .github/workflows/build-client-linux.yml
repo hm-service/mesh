@@ -1,7 +1,7 @@
 name: build-client-linux
 
-# Linux 发行工件：控制面发布包（tar.zst）与便携 tar.gz。Linux 包用完整版内核 ——
-# mini 永远不是 manager，种子节点签不出凭据。
+# Linux 发行工件：控制面发布包（tar.zst）与便携 tar.gz；内核取 mini，与 Windows 包同源。
+# 需要 manager 的 seed-ali 不跟发布，单独出包。
 
 on:
   # 由 release 调用；version 不传时从 tag 名解析。
@@ -64,7 +64,7 @@ jobs:
         working-directory: client/frontend
         run: pnpm run build
 
-      # 目标机最低 CentOS 9 的 glibc 2.34，所以按 musl 编静态二进制。
+      # 目标机最低 CentOS 9（glibc 2.34），按 musl 编静态二进制。
       - name: Install musl tools
         run: sudo apt-get update && sudo apt-get install -y musl-tools
 
@@ -83,7 +83,7 @@ jobs:
           MESH_VERSION: ${{ steps.version.outputs.version }}
         run: cargo build --release -p mesh-client -p mesh-launcher --target x86_64-unknown-linux-musl
 
-      # 与 Windows 用的是同一份 mini 内核：它只是上游的一个 profile，不是 Windows 专属。
+      # 内核与 Windows 包同源：mini 只是上游的一个构建 profile，不是 Windows 专属。
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: easytier-mini-linux
@@ -123,7 +123,7 @@ jobs:
           printf '%s' "$manifest" > pkg/bin/alice/version.json
           (cd server && go run ./tools/signpkg -key "$GITHUB_WORKSPACE/release.key" -manifest "$GITHUB_WORKSPACE/pkg/bin/alice/version.json" -slot client -platform linux/amd64)
 
-      # 控制面发布用的包：包根就是 bin/ 的内容，条目按名字排序、mtime 与属主钉死，
+      # 控制面发布包：包根为 bin/ 的内容，条目按名字排序、mtime 与属主钉死，
       # 与 build/release.ps1 的确定性规则一致。
       - name: Pack the release tarball
         env:
@@ -134,7 +134,7 @@ jobs:
           (cd pkg/bin/alice && tar --format=ustar --sort=name --mtime='2020-01-01 00:00:00Z'             --owner=0 --group=0 --numeric-owner -cf "$tar_file" *)
           zstd -q -f -19 -T1 pkg.tar -o "mesh-client-$VERSION-linux-amd64.tar.zst"
 
-      # 面板只收 URL 与签名：这里把两个值写进一个文件，发布时照抄即可。
+      # 发布页只收这几个字段：写成 publish-linux.txt，发布时照抄。
       - name: Sign the release tarball
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -152,7 +152,7 @@ jobs:
             echo "signature=$sig"
           } > publish-linux.txt
 
-      # 便携包：解开就是安装根（启动器在根、槽在 bin/alice），与 tar.zst 里的槽内容同一份。
+      # 便携包：解开即安装根（启动器在根、槽在 bin/alice），与 tar.zst 的槽内容同一份。
       - name: Tarball the portable package
         env:
           VERSION: ${{ steps.version.outputs.version }}

@@ -1,6 +1,6 @@
 name: build-minimal-easytier-windows
 
-# 打补丁编 easytier-mini 的 Windows 产物：客户端包里的 easytier-core.exe 就是它。
+# 打补丁编 easytier-mini 的 Windows 产物：Windows 客户端包里的 easytier-core.exe 即此。
 # 由 release 调用；改上游版本时可手动跑一次，确认补丁仍能正向应用。
 
 on:
@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # 上游钉在 easytier/upstream.txt，本机脚本读同一个文件。
+      # 上游版本钉在 client/easytier/upstream.txt，本机 build/easytier.ps1 读同一份。
       - name: Read the upstream pin
         id: pin
         shell: pwsh
@@ -34,26 +34,26 @@ jobs:
           "repo=$($conf['repo'])" >> $env:GITHUB_OUTPUT
           "commit=$($conf['commit'])" >> $env:GITHUB_OUTPUT
 
-      # 只取 blob 不取历史：checkout 任意提交都要能命中，浅克隆做不到。
+      # 只取 blob 不取历史：要 checkout 到钉住的任意提交，浅克隆命中不了。
       - name: Clone the upstream tree
         shell: pwsh
         run: |
           git clone --filter=blob:none --no-checkout '${{ steps.pin.outputs.repo }}' upstream
           git -C upstream checkout -f ${{ steps.pin.outputs.commit }}
 
-      # -C 会把相对路径解析到 upstream/ 下面，所以补丁给绝对路径。
+      # git -C 把相对路径解析到 upstream/ 下，所以补丁必须给绝对路径。
       - name: Apply the patch
         shell: pwsh
         run: git -C upstream apply "${{ github.workspace }}/client/easytier/mini.patch"
 
-      # protoc 由 easytier-proto 的 build.rs 调用，缺失时它会尝试自行下载。
+      # protoc 由 easytier-proto 的 build.rs 调用，缺失时自行下载，先装上。
       - uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3
         with:
           version: '35.1'
           repo-token: ${{ github.token }}
 
-      # 这个 action 默认把 RUSTFLAGS 设成 -D warnings；上游代码本身带几条 warning，
-      # 不是我们的改动引入的，所以显式清空。
+      # 该 action 默认把 RUSTFLAGS 设成 -D warnings；上游代码自带几条告警，
+      # 不是本补丁引入的，所以显式清空。
       - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
         with:
           rustflags: ''
@@ -62,14 +62,13 @@ jobs:
         with:
           workspaces: upstream
 
-      # mini 是上游自己定义的 profile（opt-level=z + strip），与本机 easytier.ps1 一致；
-      # 用 --release 出来的那份会大一半。不打 --locked：补丁给 mini 的 Cargo.toml 加了
-      # easytier-core 依赖。
+      # mini 是上游定义的 profile（opt-level=z + strip），与 build/easytier.ps1 一致；
+      # --release 产物大约大一倍。不加 --locked：补丁给 mini 的 Cargo.toml 加了 easytier-core 依赖。
       - name: Build the mini kernel
         working-directory: upstream
         run: cargo build --profile mini -p easytier-mini
 
-      # 补丁没生效时它会把 --credential 当成已知参数接受。
+      # 补丁没打上时 --credential 会被当作已知参数接受，用这一点做自检。
       - name: Self-check
         shell: pwsh
         run: |

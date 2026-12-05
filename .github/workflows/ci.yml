@@ -1,7 +1,7 @@
 name: ci
 
-# 每次 push 与 PR 都验证「编得过、测试绿」。发行包不在这个 workflow 里：
-# 发版走 release.yml，它调用三个独立的构建 workflow。
+# push 与 PR 上验证「编得过、测试绿」。发行包不走这里：发版由 release.yml 编排
+# 四个构建 workflow（两个平台的内核与客户端各一份）。
 
 on:
   push:
@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # 前端只有 pnpm-lock.yaml，npm ci 复现不了依赖。
+      # 前端只有 pnpm-lock.yaml，npm ci 复现不出同一套依赖。
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 12
@@ -46,7 +46,7 @@ jobs:
         working-directory: client/frontend
         run: pnpm install --frozen-lockfile
 
-      # crates/panel 用 include_dir! 把产物嵌进二进制：没有 dist 就编不过。
+      # panel 用 include_dir! 把前端产物嵌进二进制：缺 dist 直接编不过。
       - name: Build the panel
         working-directory: client/frontend
         run: pnpm run build
@@ -102,15 +102,15 @@ jobs:
         with:
           workspaces: client
 
-      # 版本号只进 VERSIONINFO 与 --help：真实版本在 bin/version.json，运行时读。
-      # 整个 workspace 都编：启动器的提权、安装与回滚路径只有 Windows 才编得出来。
+      # MESH_VERSION 只进 VERSIONINFO 与 --help；真实版本在 bin/version.json，运行时读。
+      # 编整个 workspace：启动器的提权、安装与回滚代码只有 Windows 目标能编。
       - name: Build
         working-directory: client
         env:
           MESH_VERSION: ci-${{ github.sha }}
         run: cargo build --release --workspace
 
-      # 自启 XML、Job 对象、进程树这些只有 Windows 上跑得动，check job 覆盖不到。
+      # 自启 XML、Job 对象与进程树只在 Windows 上跑得动，check job 覆盖不到。
       - name: Test
         working-directory: client
         run: cargo test --all
@@ -140,8 +140,8 @@ jobs:
         working-directory: client/frontend
         run: pnpm run build
 
-      # .cargo/config.toml 把 musl 目标的 linker 指到 musl-gcc；发行版要的是静态二进制
-      # （目标机最低 CentOS 9 的 glibc 2.34），所以这里就按 musl 编，不给 glibc 留口子。
+      # .cargo/config.toml 把 musl 目标的 linker 指向 musl-gcc；发行版只要静态二进制
+      # （目标机最低 CentOS 9，glibc 2.34），这里就按 musl 编，不留 glibc 口子。
       - name: Install musl tools
         run: sudo apt-get update && sudo apt-get install -y musl-tools
 
@@ -154,8 +154,7 @@ jobs:
           workspaces: client
           key: linux-musl
 
-      # 启动器也一起编：它是 musl 静态二进制，gnu 目标下能过不代表 musl 下能过，
-      # 而发版时 build-linux 编的正是这两个。
+      # 启动器一起编：gnu 目标能过不代表 musl 能过，而 build-client-linux.yml 编的正是这两个。
       - name: Build
         working-directory: client
         run: cargo build --release -p mesh-client -p mesh-launcher --target x86_64-unknown-linux-musl
