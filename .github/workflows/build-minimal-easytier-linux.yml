@@ -1,0 +1,92 @@
+name: build-minimal-easytier-linux
+
+# 打补丁编 easytier-mini 的 Linux 产物（musl 静态）：Linux 客户端包里的 easytier-core 就是它。
+# 由 release 调用；改上游版本时可手动跑一次，确认补丁仍能正向应用。
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Read the upstream pin
+        id: pin
+        run: |
+          set -euo pipefail
+          repo=$(sed -n 's/^repo=//p' client/easytier/upstream.txt)
+          commit=$(sed -n 's/^commit=//p' client/easytier/upstream.txt)
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Clone the upstream tree
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout '${{ steps.pin.outputs.repo }}' upstream
+          git -C upstream checkout -f ${{ steps.pin.outputs.commit }}
+
+      - name: Apply the patch
+        run: git -C upstream apply "$GITHUB_WORKSPACE/client/easytier/mini.patch"
+
+      - uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3
+        with:
+          version: '35.1'
+          repo-token: ${{ github.token }}
+
+      # lld：上游 mini 的 build.rs 给 musl 目标加了 --pack-dyn-relocs=relr，GNU ld 不认。
+      - name: Install musl tools
+        run: sudo apt-get update && sudo apt-get install -y musl-tools lld
+
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
+        with:
+          target: x86_64-unknown-linux-musl
+
+      # 两件事一次做完：清掉 action 默认的 -D warnings（上游代码带 warning，不是我们的改动
+      # 引入的），并让 musl-gcc 把链接交给 lld。target 与 rustflags 一起给会丢掉 target 的
+      # 安装，所以单独一步。
+      - name: Set up rustflags
+        run: echo "RUSTFLAGS=-C link-arg=-fuse-ld=lld" >> "$GITHUB_ENV"
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: upstream
+
+      # 上游自带 rust-toolchain.toml（1.95 + minimal 组件），cargo 在 upstream/ 里会切到
+      # 那一条：musl target 必须装在那个工具链上，装在仓库根的那个上没有用。
+      - name: Add the musl target to the upstream toolchain
+        working-directory: upstream
+        run: rustup target add x86_64-unknown-linux-musl
+
+      - name: Build the mini kernel
+        working-directory: upstream
+        run: cargo build --profile mini -p easytier-mini --target x86_64-unknown-linux-musl
+
+      - name: Self-check
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          exe=target/x86_64-unknown-linux-musl/mini/easytier-mini
+          "$exe" --version
+          out=$("$exe" --credential x 2>&1 | head -1 || true)
+          case "$out" in
+            *"unknown argument"*) ;;
+            *) echo "补丁没生效: $out"; exit 1 ;;
+          esac
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: easytier-mini-linux
+          path: upstream/target/x86_64-unknown-linux-musl/mini/easytier-mini
+          if-no-files-found: error
+          retention-days: 7

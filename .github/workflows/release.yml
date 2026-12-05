@@ -1,7 +1,7 @@
 name: release
 
-# 只做发版：三个构建 workflow 各自产出 artifact，这里把它们挂到 GitHub Release。
-# 构建逻辑不在这里 —— 改构建去各自的 workflow，改发版只动这个文件。
+# 只做发版：四个构建 workflow 各自产出 artifact，这里编排它们并挂到 GitHub Release。
+# 构建逻辑都在各自的 workflow 里；本文件只决定顺序与上传。
 
 on:
   push:
@@ -22,18 +22,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  easytier:
-    uses: ./.github/workflows/build-minimal-easytier.yml
+  # 内核先出：两个平台的客户端包都要装它。
+  easytier-windows:
+    uses: ./.github/workflows/build-minimal-easytier-windows.yml
+
+  easytier-linux:
+    uses: ./.github/workflows/build-minimal-easytier-linux.yml
 
   windows:
-    needs: [easytier]
+    needs: [easytier-windows]
     uses: ./.github/workflows/build-client-windows.yml
     with:
       version: ${{ inputs.version }}
     secrets: inherit
 
   linux:
-    needs: [easytier]
+    needs: [easytier-linux]
     uses: ./.github/workflows/build-client-linux.yml
     with:
       version: ${{ inputs.version }}
