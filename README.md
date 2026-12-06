@@ -1,90 +1,112 @@
 # mesh
 
-自建 mesh VPN：一个控制面、一个能自更新的客户端，种子是四台自有公网机器。直连优先，打不通走中继。
+自建 mesh VPN：一个控制面、一个可自更新的客户端，组网用打过补丁的 EasyTier；直连优先，打不通走中继。
 
-约定与取舍分散在三处：线上 HTTP 与磁盘格式在 [docs/contract/](docs/contract/)，为什么这么设计在
-[DESIGN.md](DESIGN.md) 与 [client/DESIGN.md](client/DESIGN.md)，工作约定、本机环境与线上设备在
-[AGENTS.md](AGENTS.md)。这份文件只讲「目录里都是什么」与「怎么构建」。
+## 组成
 
-## 目录
+| 路径 | 技术 | 职责 |
+| --- | --- | --- |
+| `client/` | Rust workspace，10 个 crate | 客户端与启动器：托盘与面板、配置应用、心跳、凭据、更新与安装事务 |
+| `client/easytier/` | 上游钉版与补丁 | 组网内核 `easytier-mini` 的构建输入（`upstream.txt`、`mini.patch`） |
+| `server/` | Go 与 Vue | 控制面：设备面心跳与凭据签发、管理面 API 与面板、发布记录；`tools/signpkg` 负责签名 |
+| `docs/` | Markdown | HTTP 与磁盘契约、安全说明 |
+| `.github/workflows/` | GitHub Actions | 内核与客户端构建、控制面镜像、发版 |
 
-| 路径 | 内容 |
-| --- | --- |
-| `client/` | Rust 客户端：十个 crate + `frontend/`（面板）+ `easytier/`（内核补丁与上游钉版）。启动器也在这里（`crates/launcher`） |
-| `server/` | Go 控制面 + Vue 管理面板，发布签名工具 `tools/signpkg` 也在里面 |
-| `build/` | 出包脚本（**不入库**）：编客户端、编内核、打标、发布、NSIS 安装包 |
-| `dist/` | 产物目录（**不入库**）：`bin/`、`runtime/`、`release/`、`mesh.exe` |
-| `docs/` | 契约、安全机制、部署说明 |
-| `client-prototype/` | 旧的 Go 客户端，只作参考，不再构建 |
+控制面是一个二进制加一个 SQLite 数据库（`DATA_DIR`），不转发流量。
 
-`build/` 与 `dist/` 都不进仓库：怎么出包按这台机器的工具链写，产物随时可以重来。
+## 架构
+
+```mermaid
+flowchart LR
+    client["设备：mesh-client 与 easytier-mini"] <--> peer["种子节点与其它节点"]
+    client -- "心跳：配置 / 凭据 / 更新载荷" --> server["控制面 mesh-server"]
+    server -- "签名响应" --> client
+    admin["管理面板"] --> server
+    release["GitHub Release：客户端包<br/>MESH3 包签名与 MESH4 清单签名"] --> client
+```
+
+身份、入网与发布彼此独立：
+
+| 环节 | 机制 | 失效后果 |
+| --- | --- | --- |
+| 身份 | 设备身份是一把 Ed25519 公钥，人手抄的是公开值；正式节点另用 `secure.key` 与 `network_secret` | 私钥泄露等于该节点身份被冒用 |
+| 入网 | 普通节点用控制面签发的凭据，可撤销；凭据私钥封给设备公钥后随心跳下发，控制面不落库 | 撤销后数秒内被全网剔除 |
+| 发布 | 包（`MESH3`）与清单（`MESH4`）各一份签名，公钥编进客户端、启动器与控制面 | 控制面被拿下只能拒绝服务，不能下发任意包 |
+
+数据面由各节点直连或经种子中继，控制面只下发配置、凭据与更新载荷。理由见
+[DESIGN.md](DESIGN.md) 与 [docs/security.md](docs/security.md)。
 
 ## 依赖
 
-| 工具 | 版本 | 用途 |
+| 工具 | 版本来源 | 用途 |
 | --- | --- | --- |
-| Rust | `client/rust-toolchain.toml` 钉（1.100.0） | 客户端与启动器 |
-| Go | `server/go.mod` 钉（1.27.3） | 控制面与 `signpkg` |
-| pnpm | 系统安装 | 前端构建（`client/frontend/`、`server/frontend/`） |
-| WSL2 + `musl-gcc` | — | Linux 客户端交叉编译（musl 静态） |
-| NSIS | 3.13 | Windows 安装包 |
-| zstd | `build/tools/` 自带 | 确定性打发布包 |
-
-`pnpm` 只用 `C:\Users\me\AppData\Roaming\npm\pnpm.cmd`，PATH 里靠前那份是 harness 自带的，版本不同。
+| Rust | `client/rust-toolchain.toml`（1.100.0） | 客户端、启动器 |
+| Go | `server/go.mod`（1.27.3） | 控制面、`signpkg` |
+| Node、pnpm | 版本钉在 `.github/workflows/` | 两端前端 |
+| musl-gcc | 发行版包 | Linux 静态客户端与内核 |
+| NSIS 3 | 自行安装 | Windows 安装包 |
+| protoc、VC-LTL、YY-Thunks | 自行安装 | Windows 下构建 mini 内核 |
 
 ## 构建
 
-Windows 客户端与安装包：
-
-```pwsh
-.\build\app.ps1 -Version 2026.11.29-10        # 编客户端 + 搭运行时 + 签名清单 → dist/bin
-.\build\launcher.ps1 -Version 2026.11.29-10   # 启动器 → dist/mesh.exe
-.\build\release.ps1                          # 确定性 tar.zst → dist/release
-.\build\installer.ps1                        # → dist/release/mesh-setup-<版本>.exe
-```
-
-Linux 客户端在 WSL 里编（源码先 rsync 到 ext4，在 `/mnt` 下编会慢十几倍），再回 Windows 签清单：
+客户端：面板产物由 `include_dir!` 嵌入二进制，需先构建前端。
 
 ```bash
-rsync -a --exclude target --exclude .git /mnt/s/local/repos/mesh/client/ ~/repos/mesh-client-build/
-cd ~/repos/mesh-client-build
-export MESH_VERSION=<版本>
-CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=musl-gcc \
-  cargo build --release --target x86_64-unknown-linux-musl -p mesh-client -p mesh-launcher
+cd client/frontend && pnpm install --frozen-lockfile && pnpm build
+cd .. && cargo build --release -p mesh-client -p mesh-launcher
 ```
 
-```pwsh
-.\build\app-linux.ps1 -Version <版本> -BinDir dist\linux-<版本>\bin   # 只写清单并签名
+控制面：
+
+```bash
+cd server && just build   # 前端 + 交叉编译到 server/.dist/
+cd server && just run     # 本机运行，DATA_DIR 默认 server/.data
 ```
 
-**顺序不能反**：`bin/<槽>/version.json` 是控制面判断「要不要更新」的唯一依据，先有它再打包。
-内核来自 `dist/runtime/<平台>/`，由 `build/easytier.ps1` 从钉住的上游提交编出（换内核才需要跑）。
+mini 内核的构建需要 protoc 与 VC-LTL/YY-Thunks，步骤见
+[client/docs/easytier-mini.md](client/docs/easytier-mini.md)；CI 由
+`.github/workflows/build-minimal-easytier-{windows,linux}.yml` 各构建一份。出包脚本在 `build/`，不入库。
+
+## 验证
+
+```bash
+cd client
+cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test --all
+cd server && just check
+```
+
+push 触发 `ci`（上述客户端检查）与 `build-server-image`（多架构镜像，推 GHCR 与阿里云 ACR）。
 
 ## 发布
 
-```pwsh
-.\build\publish.ps1 -Version <版本> -Platform windows/amd64 -Package <包> -Notes '改了什么' -AutoUpdate
-.\build\publish.ps1 -Version <版本> -Platform windows/amd64 -Launcher dist\mesh.exe
-```
+推送 `v<版本>` tag（版本号 `YYYY.MM.DD-N`）触发 `release.yml`，步骤如下：
 
-客户端包在前、启动器在后。`seed-ali` 的 `autoUpdate` 是 `false`：它要当 manager，得保留自己的
-完整内核，所以单独出包、手动 `mesh --file` 装。发版细节见 [AGENTS.md](AGENTS.md)「构建与发布」。
+1. 构建两个平台的 `easytier-mini`；
+2. 构建两个平台的客户端包：`mesh-client-<版本>-<平台>.tar.zst`、`mesh-portable-<版本>-<平台>.*`，
+   Windows 另有 `mesh-setup-<版本>-windows-amd64.exe`；
+3. 上传到 GitHub Release，附 `publish-<平台>.txt`（url、sha256、签名，供控制面登记）。
 
-## 装在哪
+包签名、自动更新与安装事务的规则见 [docs/contract/updates.md](docs/contract/updates.md)。
 
-| | 程序 | 数据 |
+## 安装布局
+
+| | 安装根（程序，可只读） | 数据根（可变状态） |
 | --- | --- | --- |
-| Windows | `%ProgramFiles%\hiromuraki\mesh\`（安装包） | `%LOCALAPPDATA%\hiromuraki\mesh\` |
-| Linux | 部署决定（当前 `/opt/mesh`） | `/var/lib/hiromuraki/mesh/` |
+| Windows | `%ProgramFiles%\hiromuraki\mesh\` | `%LOCALAPPDATA%\hiromuraki\mesh\` |
+| Linux | 部署决定 | `/var/lib/hiromuraki/mesh/` |
 
-安装根只放程序（两个槽 + 启动器），数据根放身份、配置、日志与待装包。升级由客户端写候选槽、
-启动器换槽，安装包不参与。
+安装根放启动器与两个槽（`bin/alice`、`bin/bob`，`bin/current` 指出当前槽）；数据根放身份、配置、
+日志与待装包。升级由客户端写候选槽、启动器换槽，安装包不参与。
 
 ## 文档
 
-- [docs/README.md](docs/README.md)：文档入口
-- [docs/contract/](docs/contract/)：设备 API、管理 API、更新与磁盘格式
-- [docs/security.md](docs/security.md)：信任根、每层的失败后果、残余风险
+| 入口 | 内容 |
+| --- | --- |
+| [docs/README.md](docs/README.md) | 文档索引 |
+| [docs/contract/](docs/contract/) | 设备面与管理面 HTTP、磁盘格式、更新与安装 |
+| [docs/security.md](docs/security.md) | 信任根、权限边界、残余风险 |
+| [DESIGN.md](DESIGN.md) | 跨端设计取舍 |
+| [client/DESIGN.md](client/DESIGN.md)、[server/DESIGN.md](server/DESIGN.md) | 单侧设计 |
 
 ## 许可
 
