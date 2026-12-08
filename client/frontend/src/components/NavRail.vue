@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
 import BrandMark from "./BrandMark.vue";
 import NavIcon from "./NavIcon.vue";
-import { reconnectAction, useClient } from "../client";
+import { reconnectAction, setActionError, useClient } from "../client";
 import { faultOf, faultText, latencyNumber, overallState, overallText, publicIpText } from "../format";
 import type { View } from "../api/types";
 
@@ -31,7 +31,6 @@ const stateTone = computed(() => {
   return "warn";
 });
 
-const version = computed(() => snapshot.value?.appVersion ?? "");
 const hostname = computed(() => snapshot.value?.hostname || "—");
 const localIp = computed(() => snapshot.value?.localIp || "—");
 const networkName = computed(() => snapshot.value?.networkName || "—");
@@ -63,19 +62,34 @@ const meta = computed(() => {
   return parts.join(" · ");
 });
 
+// 地址行点击即复制：内网与公网两个地址是侧栏里唯一会被抄走的值。
+const copied = ref<"" | "local" | "public">("");
+
+async function onCopy(value: string, key: "local" | "public"): Promise<void> {
+  if (!value || value === "—") return;
+  try {
+    await navigator.clipboard.writeText(value);
+    copied.value = key;
+    window.setTimeout(() => {
+      if (copied.value === key) copied.value = "";
+    }, 1200);
+  } catch {
+    setActionError("复制失败：浏览器拒绝了剪贴板访问");
+  }
+}
+
 interface NavItem {
   id: View;
   label: string;
-  hint: string;
   count?: string;
 }
 
 const items = computed<NavItem[]>(() => [
-  { id: "network", label: "网络", hint: "节点与链路", count: nodes.value === null ? "" : String(remote.value.length) },
-  { id: "service", label: "服务", hint: "内网端口映射", count: services.value ? String(serviceCount.value) : "" },
-  { id: "log", label: "日志", hint: "core 与客户端" },
-  { id: "runtime", label: "运行信息", hint: "身份与运行" },
-  { id: "config", label: "设置", hint: "身份与更新" },
+  { id: "network", label: "网络", count: nodes.value === null ? "" : String(remote.value.length) },
+  { id: "service", label: "服务", count: services.value ? String(serviceCount.value) : "" },
+  { id: "log", label: "日志" },
+  { id: "runtime", label: "运行信息" },
+  { id: "config", label: "设置" },
 ]);
 
 </script>
@@ -85,7 +99,7 @@ const items = computed<NavItem[]>(() => [
     <div class="brand">
       <BrandMark :size="24" />
       <span class="name">Mesh</span>
-      <span v-if="version" class="ver">{{ version }}</span>
+      <small>客户端</small>
     </div>
 
     <section class="idcard">
@@ -95,20 +109,25 @@ const items = computed<NavItem[]>(() => [
         <span class="pin">本机</span>
       </div>
       <div class="id-name" :title="hostname">{{ hostname }}</div>
-      <div class="id-net">
-        <span class="mono">{{ localIp }}</span>
-        <span class="sep">·</span>{{ networkName }}
-      </div>
+      <div class="id-net" :title="networkName">{{ networkName }}</div>
       <dl class="id-grid">
-        <dt>公网</dt><dd :title="publicIp">{{ publicIp }}</dd>
-        <dt>NAT</dt><dd :title="natType">{{ natType }}</dd>
+        <dt>内网</dt>
+        <dd class="copy" :class="{ done: copied === 'local' }" :title="'点击复制 ' + localIp" @click="onCopy(localIp, 'local')">
+          {{ copied === "local" ? "已复制" : localIp }}
+        </dd>
+        <dt>公网</dt>
+        <dd class="copy" :class="{ done: copied === 'public' }" :title="'点击复制 ' + publicIp" @click="onCopy(publicIp, 'public')">
+          {{ copied === "public" ? "已复制" : publicIp }}
+        </dd>
+        <dt>NAT</dt>
+        <dd :title="natType">{{ natType }}</dd>
       </dl>
     </section>
 
     <nav class="nav-list">
       <RouterLink v-for="item in items" :key="item.id" :to="{ name: item.id }" class="item">
         <span class="ic"><NavIcon :id="item.id" /></span>
-        <span class="tx"><b>{{ item.label }}</b><small>{{ item.hint }}</small></span>
+        <span class="tx"><b>{{ item.label }}</b></span>
         <span v-if="item.count" class="cnt">{{ item.count }}</span>
       </RouterLink>
     </nav>
@@ -124,7 +143,8 @@ const items = computed<NavItem[]>(() => [
 .nav{display:flex;flex-direction:column;min-height:0;background:var(--card);border-right:1px solid var(--line)}
 .brand{flex:none;height:var(--appbar-desktop);display:flex;align-items:center;gap:var(--s2);padding:0 var(--s4)}
 .name{font-size:var(--fs-md);font-weight:600;letter-spacing:.01em}
-.ver{margin-left:auto;color:var(--faint);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
+/* 品牌行右端是类型标识（服务端是「控制平台」），与 .brand 的 gap 一并管间距。 */
+.brand small{color:var(--muted);font-weight:400;font-size:var(--fs-sm)}
 
 /* 身份卡：整块面板唯一常驻的身份摘要，只放头像要用的四件事。 */
 .idcard{margin:0 var(--s3) var(--s3);padding:var(--s3);background:var(--disc);border-radius:var(--r3)}
@@ -142,6 +162,10 @@ const items = computed<NavItem[]>(() => [
 .id-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px var(--s3);margin:var(--s3) 0 0;padding-top:var(--s3);border-top:1px solid var(--line);font-size:var(--fs-xs)}
 .id-grid dt{color:var(--faint)}
 .id-grid dd{margin:0;color:var(--ink-2);text-align:right;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 内网与公网两个地址可点：悬停提亮，复制成功后短暂换成「已复制」。 */
+.id-grid dd.copy{cursor:pointer;transition:color var(--t)}
+.id-grid dd.copy:hover{color:var(--accent)}
+.id-grid dd.copy.done{color:var(--ok)}
 
 /* 导航：一行一块，图标在浅底方块里；选中只换底色与图标色，形状不变。 */
 .nav-list{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:0 var(--s3)}
@@ -152,15 +176,11 @@ const items = computed<NavItem[]>(() => [
 .item.router-link-active .ic{background:var(--card);color:var(--accent)}
 .tx{min-width:0;flex:1}
 .tx b{display:block;font-size:var(--fs);font-weight:600;color:var(--ink)}
-.tx small{display:block;margin-top:1px;font-size:var(--fs-xs);color:var(--faint)}
 .cnt{flex:none;color:var(--faint);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
 .item.router-link-active .cnt{color:var(--accent)}
 
 .foot{flex:none;margin-top:auto;padding:var(--s3) var(--s3) var(--s4);border-top:1px solid var(--hair);display:flex;flex-direction:column;gap:var(--s2)}
 .foot .btn{width:100%}
 .meta{color:var(--faint);font-size:var(--fs-xs);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 窄一档时副标题让位：标题、图标与计数仍在一行里。 */
-@media (max-width:1100px){
-  .tx small{display:none}
-}
+
 </style>

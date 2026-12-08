@@ -20,22 +20,15 @@ code {
 }
 
 /* ---------- 框架 ---------- */
-/* 别叫 .app：设备行里已经有一个 .cell.app，重名会把那一格撑成整行高。 */
-.frame {
-  display: flex;
-  flex-direction: column;
+/* 骨架与客户端面板同一套：左侧栏 + 主区。导航、控制面摘要与退出都在侧栏，
+   主区只放当前页面；滚动只发生在主区，侧栏常驻。 */
+.shell {
+  display: grid;
+  grid-template-columns: var(--nav-desktop) minmax(0, 1fr);
   height: 100%;
+  overflow: hidden;
 }
-.app-header {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  height: var(--appbar-desktop);
-  padding: 0 var(--s5);
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
-}
+/* 登录页用的标题行形状；主面板的品牌行在 NavRail 里，形状另写一份。 */
 .brand {
   display: flex;
   align-items: center;
@@ -47,12 +40,6 @@ code {
 .brand svg { flex: none; }
 .brand small { color: var(--muted); font-weight: 400; font-size: var(--fs-sm); margin-left: 2px; }
 .spacer { flex: 1; }
-.who { color: var(--muted); font-size: var(--fs-sm); }
-
-/* 顶部横向 tab：沿用 .segmented 的形状，项高与内边距按本页顶栏收紧一档。 */
-.app-tabs { margin-left: var(--s4); }
-.app-tabs .n { margin-left: 5px; }
-.app-tabs button { height: 26px; padding: 0 var(--s3); }
 
 /* 悬停只提亮文字，不能压掉选中态。全局 button:hover 的底色比 .segmented button.on、
    .nav.on 的特异性高，选中项在鼠标停留时会掉成槽底色；这里按档把底色钉回去。 */
@@ -114,57 +101,32 @@ code {
   flex: none;
 }
 
-/* 窄屏的汉堡：桌面端顶部 tab 常驻，不需要它。 */
-.nav-toggle {
-  display: none;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  /* 全局 button 有 0 12px 的内边距，这里必须清掉，否则 18px 图标被挤到 6px。 */
-  padding: 0;
-  margin-left: -6px;
-  border: 0;
-  border-radius: var(--r1);
-  background: none;
-  color: var(--ink-2);
-}
-.nav-toggle:hover:not(:disabled) { background: var(--disc); }
-.nav-toggle svg { width: 18px; height: 18px; }
-.nav-backdrop { display: none; }
-/* 窄屏下拉菜单：贴在顶栏下方的一张小卡，点外部或 Escape 收起。 */
-.nav-menu {
-  position: fixed;
-  top: calc(var(--appbar-desktop) + var(--s2));
-  left: var(--s3);
-  z-index: 40;
-  width: 200px;
-  padding: var(--s2);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r3);
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
-}
-
-/* 唯一的滚动容器：宽度铺满右列，滚动条贴窗口右边；槽位常驻，内容长短变化时列表宽度不抖。 */
+/* 主区是唯一的滚动容器：宽度铺满右列，滚动条贴窗口右边；槽位常驻，内容长短变化时
+   列表宽度不抖。它同时是行内尺寸容器——设备表的断点按这里的可用宽度算，而不是按窗口
+   宽度算，左侧栏占掉的那一截不该算进列表的余量。 */
 .content {
-  flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
   scrollbar-gutter: stable;
   padding: var(--s5) var(--s5) var(--s6);
+  container-type: inline-size;
 }
 /* 日志页自己管工具条与底栏，内容区不再留边距。 */
 .content.flush { padding: 0; }
 .page { max-width: 1320px; margin: 0 auto; }
 
 /* ---------- 按钮与表单 ---------- */
+/* 按钮形状与共享 base.css 的 .btn 是同一套参数（高度、内边距、圆角、字号、悬停过渡），
+   两端因此长得一样；这里之所以还写一份，是服务端的专用小按钮（拖拽手柄、折叠箭头、
+   分段项、tab）只有 <button> 没有 class，需要一个结构基线。改形状时两处一起改。
+   注意这条基线的特异性比 class 低，但只在「同名属性」上被覆盖：用 class 自绘的按钮
+   （例如侧栏导航项）必须显式写出 height、border、background、font-size，否则那几项
+   会从这条基线漏下来——导航项曾因此被压成 30px。 */
 button {
   border: 1px solid var(--line);
   background: var(--card);
-  border-radius: var(--r1);
+  border-radius: var(--r2);
   height: 30px;
   padding: 0 12px;
   display: inline-flex;
@@ -175,7 +137,7 @@ button {
   color: var(--ink);
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.12s, border-color 0.12s, color 0.12s;
+  transition: background var(--t), border-color var(--t), color var(--t);
 }
 button:hover:not(:disabled) { background: var(--disc); }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--white); }
@@ -194,7 +156,7 @@ button.ghost {
 button.ghost:hover:not(:disabled) { background: var(--disc); color: var(--ink); }
 button.ghost.danger { color: var(--danger); border-color: transparent; background: none; }
 button.ghost.danger:hover:not(:disabled) { background: var(--danger-weak); }
-button:disabled { opacity: 0.48; cursor: not-allowed; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 input[type="text"],
@@ -807,8 +769,9 @@ textarea {
 .page .section { margin-top: 0; }
 
 /* 设置页：一张卡片撑满内容区，头部是当前子项与文件位置，底部是保存栏。 */
-/* 设置页：左侧垂直 tab，右侧面板；卡片撑满页面剩余高度，编辑器才够写。 */
-.settings-page { min-height: calc(100vh - 156px); }
+/* 设置页：左侧垂直 tab，右侧面板；卡片撑满页面剩余高度，编辑器才够写。
+   侧栏之后没有页头，这个高度就是 100vh 去掉主区的上下内边距。 */
+.settings-page { min-height: calc(100vh - var(--s5) - var(--s6)); }
 .settings-layout { display: flex; gap: var(--s5); align-items: stretch; flex: 1 1 auto; min-height: 0; }
 .settings-tabs { width: 200px; flex: none; align-self: flex-start; }
 .settings-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--s3); }
@@ -900,14 +863,16 @@ textarea {
 }
 
 /* ---------- 响应式 ---------- */
-@media (max-width: 1180px) {
+/* 列表与面板的断点按主区的可用宽度算（.content 是行内尺寸容器）；窗口级断点只留给
+   侧栏本身的范围、主区内边距与浮层。 */
+@container (max-width: 1000px) {
   .devices-page {
     --dev-cols: 18px minmax(168px, 1.6fr) 112px 78px 72px minmax(116px, 0.9fr) 84px 24px;
     --dev-gap: 10px;
   }
 }
 
-@media (max-width: 900px) {
+@container (max-width: 800px) {
   .cols { display: none; }
   .dev-row {
     position: relative;
@@ -939,22 +904,12 @@ textarea {
   .settings-tabs .nav { width: auto; }
 }
 
-@media (max-width: 760px) {
-  /* 顶部 tab 放不下时收进汉堡菜单；菜单贴在顶栏下方，点外部或 Escape 收起。 */
-  .app-header { padding: 0 var(--s4); gap: var(--s2); }
-  .nav-toggle { display: inline-flex; }
-  .app-tabs { display: none; }
-  .nav-backdrop {
-    display: block;
-    position: fixed;
-    top: var(--appbar-desktop);
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 35;
-    background: none;
-  }
-  .content { padding: var(--s4); }
+@container (max-width: 720px) {
+  /* base.css 的指标行断点按窗口宽度算；侧栏吃掉一截之后，这里按主区的可用宽度重算一次。 */
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (max-width: 700px) {
   /* 分区卡头部的补充信息（文件路径、发布状态）在窄屏让位给标题。 */
   .section > header { flex-wrap: wrap; }
   .settings-card > header .end { display: none; }
@@ -967,11 +922,26 @@ textarea {
   .danger-zone { flex-direction: column; gap: var(--s2); }
 }
 
-@media (max-width: 560px) {
+@container (max-width: 520px) {
   .dev-row { grid-template-columns: 1fr; }
   .dev-row .cell.name { grid-column: auto; }
   .group-add-form { flex-wrap: wrap; }
   .group-add-form input[type="text"] { width: 100%; }
+}
+
+/* 窗口窄一档时侧栏只收宽度，结构不变；再窄就收成图标条。 */
+@media (max-width: 1100px) {
+  .shell { grid-template-columns: var(--nav-tight) minmax(0, 1fr); }
+}
+
+/* 侧栏收成图标条之后主区变窄一档，内边距跟着收；窗口再窄时浮层贴边。 */
+@media (max-width: 880px) {
+  .shell { grid-template-columns: 64px minmax(0, 1fr); }
+  .content { padding: var(--s4); }
+  .settings-page { min-height: calc(100vh - var(--s4) * 2); }
+}
+
+@media (max-width: 560px) {
   .dialog { padding: var(--s4); }
   .toast { left: var(--s4); right: var(--s4); max-width: none; }
 }

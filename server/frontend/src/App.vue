@@ -4,11 +4,11 @@ import { useRoute, useRouter } from "vue-router";
 import { api, ApiError, type DeviceSummary, type GroupView, type ReleasesPayload } from "./api";
 import { Sequence } from "./sequence";
 import type { Page } from "./router";
-import BrandMark from "./components/BrandMark.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
 import DevicesView from "./components/DevicesView.vue";
 import LoginView from "./components/LoginView.vue";
 import LogsView from "./components/LogsView.vue";
+import NavRail from "./components/NavRail.vue";
 import NewDeviceDialog from "./components/NewDeviceDialog.vue";
 import SettingsView from "./components/SettingsView.vue";
 import ToastHost, { type Toast } from "./components/ToastHost.vue";
@@ -26,8 +26,6 @@ const page = computed<Page>(() => {
   const name = route.name;
   return name === "config" || name === "log" ? name : "device";
 });
-/** 窄屏菜单是否展开；桌面端顶栏 tab 常驻，这个状态不用。 */
-const navOpen = ref(false);
 const settingsPanel = ref<SettingsPanel>("template");
 const authed = ref(false);
 const devices = ref<DeviceSummary[]>([]);
@@ -51,7 +49,8 @@ const session = new Sequence();
 // 请求才是想要的答案。会话代次挡不住这种逆序，资源代次可以。
 const deviceRequests = new Sequence();
 
-const deviceCount = computed(() => devices.value.length);
+/** refreshedAt 是最近一次取到设备的时刻：侧栏底部显示它，「这屏有多旧」才有出处。 */
+const refreshedAt = ref("");
 
 function showToast(title: string, message = "", kind: "ok" | "err" = "ok") {
   toast.value = { title, message, kind };
@@ -126,6 +125,7 @@ async function loadDevices(gen: number): Promise<void> {
   if (session.stale(gen) || deviceRequests.stale(request)) return;
   devices.value = nextDevices;
   groups.value = nextGroups;
+  refreshedAt.value = new Date().toTimeString().slice(0, 8);
 }
 
 async function loadReleases(gen: number): Promise<void> {
@@ -177,9 +177,8 @@ function loginFailureText(err: unknown): string {
   return err instanceof Error ? err.message : "登录失败";
 }
 
-/** 切页的唯一入口：窄屏下顺手把抽屉收起来；设置页有未保存草稿时先确认。 */
+/** 切页的唯一入口：设置页有未保存草稿时先确认，其余直接跳。 */
 function go(next: Page): void {
-  navOpen.value = false;
   if (next !== "config" && page.value === "config" && (settingsView.value?.hasDraft() ?? false)) {
     pendingPage.value = next;
     return;
@@ -195,15 +194,6 @@ function confirmLeaveSettings(): void {
 
 function cancelLeaveSettings(): void {
   pendingPage.value = null;
-}
-
-function closeNav(): void {
-  navOpen.value = false;
-}
-
-/** 侧栏抽屉只在窄屏成立：窗口变宽时收回，不留一个看不见的展开态。 */
-function onResize(): void {
-  if (window.innerWidth > 760) navOpen.value = false;
 }
 
 async function refreshDevices(): Promise<void> {
@@ -233,18 +223,13 @@ function closeOverlays() {
   if (showNew.value) showNew.value = false;
 }
 
+/** Escape 只关浮层：导航常驻在侧栏里，没有可收起的抽屉。 */
 function onEscape(event: KeyboardEvent) {
-  if (event.key !== "Escape") return;
-  if (navOpen.value) {
-    closeNav();
-    return;
-  }
-  closeOverlays();
+  if (event.key === "Escape") closeOverlays();
 }
 
 onMounted(async () => {
   window.addEventListener("keydown", onEscape);
-  window.addEventListener("resize", onResize);
   const gen = session.current();
   try {
     await enterConsole(gen);
@@ -262,7 +247,6 @@ watch(page, (next) => {
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onEscape);
-  window.removeEventListener("resize", onResize);
   stopPolling();
   if (toastTimer !== undefined) window.clearTimeout(toastTimer);
 });
@@ -272,87 +256,14 @@ onBeforeUnmount(() => {
   <LoginView v-if="!authed" :error="loginError" :busy="loginBusy" @submit="login" />
 
   <template v-else>
-    <div class="frame">
-      <header class="app-header">
-      <button
-        class="nav-toggle"
-        type="button"
-        aria-label="打开导航"
-        :aria-expanded="navOpen ? 'true' : 'false'"
-        @click="navOpen = !navOpen"
-      >
-        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-          <path d="M3 4.9h12M3 9h12M3 13.1h12" />
-        </svg>
-      </button>
-      <div class="brand">
-        <BrandMark :size="24" />
-        Mesh <small>控制平台</small>
-      </div>
-      <nav class="segmented app-tabs" aria-label="主导航">
-        <button
-          type="button"
-          :class="{ on: page === 'device' }"
-          :aria-current="page === 'device' ? 'page' : undefined"
-          @click="go('device')"
-        >
-          设备<span class="n">{{ deviceCount || "" }}</span>
-        </button>
-        <button
-          type="button"
-          :class="{ on: page === 'log' }"
-          :aria-current="page === 'log' ? 'page' : undefined"
-          @click="go('log')"
-        >
-          日志
-        </button>
-        <button
-          type="button"
-          :class="{ on: page === 'config' }"
-          :aria-current="page === 'config' ? 'page' : undefined"
-          @click="go('config')"
-        >
-          设置
-        </button>
-      </nav>
-      <div class="spacer" />
-      <span class="who">admin</span>
-      <button type="button" @click="endSession">退出</button>
-      </header>
-
-      <div v-if="navOpen" class="nav-backdrop" @click="closeNav" />
-      <nav v-if="navOpen" class="nav-menu" aria-label="主导航">
-        <div class="nav-tray">
-          <button
-            class="nav"
-            :class="{ on: page === 'device' }"
-            :aria-current="page === 'device' ? 'page' : undefined"
-            type="button"
-            @click="go('device')"
-          >
-            设备
-            <span class="count">{{ deviceCount || "" }}</span>
-          </button>
-          <button
-            class="nav"
-            :class="{ on: page === 'log' }"
-            :aria-current="page === 'log' ? 'page' : undefined"
-            type="button"
-            @click="go('log')"
-          >
-            日志
-          </button>
-          <button
-            class="nav"
-            :class="{ on: page === 'config' }"
-            :aria-current="page === 'config' ? 'page' : undefined"
-            type="button"
-            @click="go('config')"
-          >
-            设置
-          </button>
-        </div>
-      </nav>
+    <div class="shell">
+      <NavRail
+        :page="page"
+        :devices="devices"
+        :refreshed-at="refreshedAt"
+        @navigate="go"
+        @logout="endSession"
+      />
 
       <main class="content" :class="{ flush: page === 'log' }">
         <DevicesView

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { applyUpdate, reconnectAction, setActionError, useClient } from "../client";
+import { applyUpdate, setActionError, useClient } from "../client";
 import { useManualRefresh } from "../refresh";
 import { navigate } from "../router";
 import MetricRow from "../components/MetricRow.vue";
@@ -241,7 +241,6 @@ const sortKeys: { id: NodeSortKey; label: string }[] = [
           <PageHead title="网络" :sub="pageSub">
             <template #actions>
               <button class="btn" type="button" :disabled="refreshing" title="立刻拉一次数据，不等下一次轮询" @click="onRefresh">刷新</button>
-              <button class="btn" type="button" @click="reconnectAction">重新连接</button>
               <button class="btn" type="button" :disabled="!snapshot?.localIp" @click="onCopy">
                 {{ copied && copied === snapshot?.localIp ? "已复制" : "复制地址" }}
               </button>
