@@ -1,0 +1,13 @@
+# 控制面的 lint 配置：只开行为类规则，格式交给 gofmt（just fmt）与 prettier。
+# golangci-lint 通过 `go run ...@vX.Y.Z` 调用，版本钉在 justfile 的 GOLANGCI_VERSION 里。
+version: "2"
+
+linters:
+  # standard = errcheck / govet / ineffassign / staticcheck / unused，够用且噪音低。
+  default: standard
+  exclusions:
+    generated: lax
+
+formatters:
+  enable:
+    - gofmt

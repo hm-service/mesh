@@ -11,6 +11,10 @@ ARCHS := env("ARCHS", "amd64 arm64")
 PORT := env("PORT", "8080")
 DATA_DIR := env("DATA_DIR", justfile_directory() / ".data")
 
+# golangci-lint 不装成全局工具：本地用 go run 临时跑，CI 用同一版本号的 action。
+# 升级只改这里与 .github/workflows/build-server-image.yml 的 version。
+GOLANGCI_VERSION := env("GOLANGCI_VERSION", "v2.15.0")
+
 # 列出全部命令
 default:
     @just --list
@@ -37,9 +41,11 @@ build: frontend
     done
     ls -l {{ DIST }}
 
-# 提交前跑一遍：Go 的 vet + test + gofmt，加前端的类型检查（缺前端依赖会按锁文件装一次）
+# 提交前跑一遍：Go 的 gofmt/vet/golangci-lint + test，加前端的 lint、格式与类型检查
 check: vet test
     cd frontend && pnpm install --frozen-lockfile
+    cd frontend && pnpm run format:check
+    cd frontend && pnpm run lint
     cd frontend && pnpm typecheck
 
 # 跑全部测试（没有前端产物就先造占位，Go 的测试不需要真前端）
@@ -47,13 +53,22 @@ test: frontend-stub
     @test -z "$(gofmt -l .)" || { gofmt -l .; echo "上面的文件没格式化，跑 just fmt"; exit 1; }
     go test ./... -count=1
 
-# go vet
+# go vet + golangci-lint（errcheck / govet / ineffassign / staticcheck / unused，配置见 .golangci.yml）
 vet: frontend-stub
     go vet ./...
+    go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{ GOLANGCI_VERSION }} run ./...
 
-# go fmt 本模块的包
+# 格式化：Go 走 gofmt，前端走 prettier
 fmt:
     gofmt -w .
+    cd frontend && pnpm install --frozen-lockfile
+    cd frontend && pnpm format
+
+# 前端 lint（eslint）与格式检查（prettier --check），只查不写
+lint: frontend-stub
+    cd frontend && pnpm install --frozen-lockfile
+    cd frontend && pnpm run format:check
+    cd frontend && pnpm run lint
 
 # 本机跑起来（HOST / PORT / READYZ_TOKEN / TZ 等直接走环境变量）
 run: frontend
