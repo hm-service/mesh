@@ -270,7 +270,7 @@ const lastError = computed(() => lastErrorOf(snapshot.value));
 .page {
   max-width: 960px;
   margin: 0 auto;
-  padding: var(--s5) var(--s4) var(--s6);
+  padding: var(--s5) var(--s5) var(--s6);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s3);

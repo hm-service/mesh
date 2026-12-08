@@ -351,7 +351,7 @@ async function onReset(): Promise<void> {
 .page {
   max-width: 720px;
   margin: 0 auto;
-  padding: var(--s5) var(--s4) var(--s6);
+  padding: var(--s5) var(--s5) var(--s6);
   display: flex;
   flex-direction: column;
   gap: var(--s3);

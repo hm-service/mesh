@@ -227,7 +227,10 @@ async function activate(item: ServiceItem): Promise<void> {
 .page {
   flex: 1 1 auto;
   min-height: 0;
-  padding: var(--s5);
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: var(--s5) var(--s5) var(--s6);
 }
 
 /* 结论行紧跟页头：它是本页第二个要回答的问题，比任何一块都靠前。 */
@@ -335,8 +338,8 @@ async function activate(item: ServiceItem): Promise<void> {
   min-height: 0;
 }
 
-/* 窄一档：只收边距，结构不变。 */
-@media (max-width: 1100px) {
+/* 窄一档：只收边距，结构不变；断点与服务端 .content 一致（880）。 */
+@media (max-width: 880px) {
   .page {
     padding: var(--s4);
   }

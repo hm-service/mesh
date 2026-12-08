@@ -16,6 +16,13 @@ test("网络页：指标行与节点列表", async ({ page }) => {
   await expect(page.getByText("mini-pc", { exact: true })).toBeVisible();
   await expect(page.getByText("晴空的主电脑", { exact: true })).toBeVisible();
   await expect(page.getByText("本机", { exact: true }).first()).toBeVisible();
+
+  // 页头只留两个动作：刷新与主按钮「复制地址」。设置走侧栏，不在页头重复入口。
+  const actions = page.locator(".page-actions button");
+  await expect(actions).toHaveCount(2);
+  await expect(actions.nth(0)).toHaveText("刷新");
+  await expect(actions.nth(1)).toHaveText("复制地址");
+  await expect(actions.nth(1)).toHaveClass(/\bprimary\b/);
 });
 
 test("服务页：结论行与清单", async ({ page }) => {

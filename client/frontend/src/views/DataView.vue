@@ -2,7 +2,6 @@
 import { computed, ref } from "vue";
 import { applyUpdate, setActionError, useClient } from "../client";
 import { useManualRefresh } from "../refresh";
-import { navigate } from "../router";
 import MetricRow from "../components/MetricRow.vue";
 import PageHead from "../components/PageHead.vue";
 import RouteGraph from "../components/RouteGraph.vue";
@@ -265,189 +264,200 @@ const sortKeys: { id: NodeSortKey; label: string }[] = [
 
     <div class="dash">
       <div class="column scroll">
-        <PageHead title="网络" :sub="pageSub">
-          <template #actions>
-            <button
-              class="btn"
-              type="button"
-              :disabled="refreshing"
-              title="立刻拉一次数据，不等下一次轮询"
-              @click="onRefresh"
-            >
-              刷新
-            </button>
-            <button class="btn" type="button" :disabled="!snapshot?.localIp" @click="onCopy">
-              {{ copied && copied === snapshot?.localIp ? "已复制" : "复制地址" }}
-            </button>
-            <button class="btn primary" type="button" @click="navigate('config')">打开设置</button>
-          </template>
-        </PageHead>
+        <div class="page">
+          <PageHead title="网络" :sub="pageSub">
+            <template #actions>
+              <button
+                class="btn"
+                type="button"
+                :disabled="refreshing"
+                title="立刻拉一次数据，不等下一次轮询"
+                @click="onRefresh"
+              >
+                刷新
+              </button>
+              <button
+                class="btn primary"
+                type="button"
+                :disabled="!snapshot?.localIp"
+                @click="onCopy"
+              >
+                {{ copied && copied === snapshot?.localIp ? "已复制" : "复制地址" }}
+              </button>
+            </template>
+          </PageHead>
 
-        <div class="planes">
-          <span class="plane" title="主控：心跳送达并拿到应答才算已连接">
-            <i class="lamp" :class="meshLamp" />主控{{ controlText }}
-          </span>
-          <span class="plane" title="节点：数据面通不通，拿到地址后按控制面下发的探测点实测">
-            <i class="lamp" :class="vpnLamp" />节点{{ nodeText }}
-          </span>
-        </div>
-
-        <MetricRow :cells="metricCells" />
-
-        <div class="list-head">
-          <h2 class="list-title">节点</h2>
-          <span class="list-count tnum">{{ nodeCount ?? "—" }}</span>
-          <div class="segmented">
-            <button type="button" :class="{ on: nodeTab === 'list' }" @click="nodeTab = 'list'">
-              列表
-            </button>
-            <button
-              type="button"
-              :class="{ on: nodeTab === 'topology' }"
-              @click="nodeTab = 'topology'"
-            >
-              拓扑
-            </button>
+          <div class="planes">
+            <span class="plane" title="主控：心跳送达并拿到应答才算已连接">
+              <i class="lamp" :class="meshLamp" />主控{{ controlText }}
+            </span>
+            <span class="plane" title="节点：数据面通不通，拿到地址后按控制面下发的探测点实测">
+              <i class="lamp" :class="vpnLamp" />节点{{ nodeText }}
+            </span>
           </div>
-          <span class="grow" />
-          <!-- 没有节点数据时排序无处可用，整组控件先不出现。 -->
-          <template v-if="nodeTab === 'list' && nodeCount">
-            <span class="head-sep" />
-            <select v-model="sortKey" class="select" title="按哪一列排序">
-              <option v-for="key in sortKeys" :key="key.id" :value="key.id">{{ key.label }}</option>
-            </select>
-            <button
-              type="button"
-              class="sort-dir"
-              :title="sortDirection === 'asc' ? '当前升序，点击改降序' : '当前降序，点击改升序'"
-              @click="toggleDirection"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true" class="dir-icon">
-                <path
-                  :d="sortDirection === 'asc' ? ICON_SORT_ASC : ICON_SORT_DESC"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.9"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-              {{
-                sortDirection === "asc"
-                  ? sortKey === "latency"
-                    ? "快 → 慢"
-                    : "升序"
-                  : sortKey === "latency"
-                    ? "慢 → 快"
-                    : "降序"
-              }}
-            </button>
-          </template>
-        </div>
 
-        <div v-if="nodeTab === 'topology'" class="topo-wrap"><TopologyView /></div>
+          <MetricRow :cells="metricCells" />
 
-        <div v-else-if="!known" class="empty">
-          <strong>{{ TOPOLOGY_UNKNOWN_TEXT }}</strong>
-          <span>{{ TOPOLOGY_UNKNOWN_HINT }}</span>
-        </div>
-
-        <!-- 节点列表自成一块滚动区：只有它滚，页头、指标行与列表标题都固定。 -->
-        <div v-else class="list nodes scroll">
-          <!-- 本机行取自节点表里 pathKind 为 me 的那一行：表为空说明 core 没跑，
-                此时不能拿快照兜出一行空壳，否则「0 个节点」的标题下会多出一行。 -->
-          <div v-if="localRow" class="row quiet">
-            <i class="lamp full" />
-            <div class="main">
-              <span class="name">{{ snapshot?.hostname || "—" }}</span>
-              <span class="sub">
-                <span
-                  class="ip"
-                  :class="{ copied: copied === (localRow?.ip || snapshot?.localIp || '') }"
-                  :title="
-                    copied === (localRow?.ip || snapshot?.localIp || '') ? '已复制' : '点击复制地址'
-                  "
-                  role="button"
-                  tabindex="0"
-                  @click.stop="copyIp(localRow?.ip || snapshot?.localIp || '')"
-                  @keydown.enter.stop="copyIp(localRow?.ip || snapshot?.localIp || '')"
-                  >{{
-                    copied === (localRow?.ip || snapshot?.localIp || "")
-                      ? "已复制"
-                      : localRow?.ip || snapshot?.localIp || "—"
-                  }}</span
-                >
-                <span class="dot-sep">·</span>{{ joinOrDash(localRow?.tunnels) }}
-                <span class="dot-sep">·</span>{{ localRow?.natType || snapshot?.natTypeUdp || "—" }}
-                <span class="dot-sep">·</span
-                >{{ localRow ? releaseVersion(localRow.version) : snapshot?.coreVersion || "—" }}
-              </span>
+          <div class="list-head">
+            <h2 class="list-title">节点</h2>
+            <span class="list-count tnum">{{ nodeCount ?? "—" }}</span>
+            <div class="segmented">
+              <button type="button" :class="{ on: nodeTab === 'list' }" @click="nodeTab = 'list'">
+                列表
+              </button>
+              <button
+                type="button"
+                :class="{ on: nodeTab === 'topology' }"
+                @click="nodeTab = 'topology'"
+              >
+                拓扑
+              </button>
             </div>
-            <div class="end"><span class="tag accent">本机</span></div>
-          </div>
-
-          <div
-            v-for="node in rows"
-            :key="node.ip"
-            class="node-item"
-            :class="{ open: expanded === node.ip }"
-          >
-            <button
-              type="button"
-              class="row"
-              :aria-expanded="expanded === node.ip"
-              @click="toggleExpand(node.ip)"
-            >
-              <i class="lamp" :class="node.pathKind === 'relay' ? 'half' : 'full'" />
-              <div class="main">
-                <span class="name">{{ node.hostname || node.ip }}</span>
-                <span class="sub">
-                  <span
-                    class="ip"
-                    :class="{ copied: copied === node.ip }"
-                    :title="copied === node.ip ? '已复制' : '点击复制地址'"
-                    role="button"
-                    tabindex="0"
-                    @click.stop="copyIp(node.ip)"
-                    @keydown.enter.stop="copyIp(node.ip)"
-                    >{{ copied === node.ip ? "已复制" : node.ip }}</span
-                  >
-                  <span class="dot-sep">·</span>{{ joinOrDash(node.tunnels) }}
-                  <span class="dot-sep">·</span>{{ node.natType || "—" }}
-                  <span class="dot-sep">·</span>{{ releaseVersion(node.version) }}
-                </span>
-              </div>
-              <div class="end">
-                <span class="tag" :class="node.pathKind === 'relay' ? 'warn' : 'ok'">{{
-                  pathText(node.pathKind)
-                }}</span>
-                <span class="lat num" :class="latencyClassOf(node)">{{
-                  latencyText(node.latencyMs)
-                }}</span>
-                <svg class="chev" viewBox="0 0 24 24" aria-hidden="true">
+            <span class="grow" />
+            <!-- 没有节点数据时排序无处可用，整组控件先不出现。 -->
+            <template v-if="nodeTab === 'list' && nodeCount">
+              <span class="head-sep" />
+              <select v-model="sortKey" class="select" title="按哪一列排序">
+                <option v-for="key in sortKeys" :key="key.id" :value="key.id">
+                  {{ key.label }}
+                </option>
+              </select>
+              <button
+                type="button"
+                class="sort-dir"
+                :title="sortDirection === 'asc' ? '当前升序，点击改降序' : '当前降序，点击改升序'"
+                @click="toggleDirection"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" class="dir-icon">
                   <path
-                    :d="ARROW_ICON"
+                    :d="sortDirection === 'asc' ? ICON_SORT_ASC : ICON_SORT_DESC"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="1.8"
+                    stroke-width="1.9"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                   />
                 </svg>
-              </div>
-            </button>
-
-            <!-- 行内展开：本机到该节点的这一条链路，路径在数据里已经有，直接画。 -->
-            <div v-if="expanded === node.ip" class="node-detail">
-              <RouteGraph
-                :node="node"
-                :local-name="snapshot?.hostname || '本机'"
-                :local-ip="snapshot?.localIp || ''"
-              />
-            </div>
+                {{
+                  sortDirection === "asc"
+                    ? sortKey === "latency"
+                      ? "快 → 慢"
+                      : "升序"
+                    : sortKey === "latency"
+                      ? "慢 → 快"
+                      : "降序"
+                }}
+              </button>
+            </template>
           </div>
 
-          <div v-if="!remote.length" class="list-empty">暂无节点数据。</div>
+          <div v-if="nodeTab === 'topology'" class="topo-wrap"><TopologyView /></div>
+
+          <div v-else-if="!known" class="empty">
+            <strong>{{ TOPOLOGY_UNKNOWN_TEXT }}</strong>
+            <span>{{ TOPOLOGY_UNKNOWN_HINT }}</span>
+          </div>
+
+          <!-- 节点列表自成一块滚动区：只有它滚，页头、指标行与列表标题都固定。 -->
+          <div v-else class="list nodes scroll">
+            <!-- 本机行取自节点表里 pathKind 为 me 的那一行：表为空说明 core 没跑，
+                此时不能拿快照兜出一行空壳，否则「0 个节点」的标题下会多出一行。 -->
+            <div v-if="localRow" class="row quiet">
+              <i class="lamp full" />
+              <div class="main">
+                <span class="name">{{ snapshot?.hostname || "—" }}</span>
+                <span class="sub">
+                  <span
+                    class="ip"
+                    :class="{ copied: copied === (localRow?.ip || snapshot?.localIp || '') }"
+                    :title="
+                      copied === (localRow?.ip || snapshot?.localIp || '')
+                        ? '已复制'
+                        : '点击复制地址'
+                    "
+                    role="button"
+                    tabindex="0"
+                    @click.stop="copyIp(localRow?.ip || snapshot?.localIp || '')"
+                    @keydown.enter.stop="copyIp(localRow?.ip || snapshot?.localIp || '')"
+                    >{{
+                      copied === (localRow?.ip || snapshot?.localIp || "")
+                        ? "已复制"
+                        : localRow?.ip || snapshot?.localIp || "—"
+                    }}</span
+                  >
+                  <span class="dot-sep">·</span>{{ joinOrDash(localRow?.tunnels) }}
+                  <span class="dot-sep">·</span
+                  >{{ localRow?.natType || snapshot?.natTypeUdp || "—" }}
+                  <span class="dot-sep">·</span
+                  >{{ localRow ? releaseVersion(localRow.version) : snapshot?.coreVersion || "—" }}
+                </span>
+              </div>
+              <div class="end"><span class="tag accent">本机</span></div>
+            </div>
+
+            <div
+              v-for="node in rows"
+              :key="node.ip"
+              class="node-item"
+              :class="{ open: expanded === node.ip }"
+            >
+              <button
+                type="button"
+                class="row"
+                :aria-expanded="expanded === node.ip"
+                @click="toggleExpand(node.ip)"
+              >
+                <i class="lamp" :class="node.pathKind === 'relay' ? 'half' : 'full'" />
+                <div class="main">
+                  <span class="name">{{ node.hostname || node.ip }}</span>
+                  <span class="sub">
+                    <span
+                      class="ip"
+                      :class="{ copied: copied === node.ip }"
+                      :title="copied === node.ip ? '已复制' : '点击复制地址'"
+                      role="button"
+                      tabindex="0"
+                      @click.stop="copyIp(node.ip)"
+                      @keydown.enter.stop="copyIp(node.ip)"
+                      >{{ copied === node.ip ? "已复制" : node.ip }}</span
+                    >
+                    <span class="dot-sep">·</span>{{ joinOrDash(node.tunnels) }}
+                    <span class="dot-sep">·</span>{{ node.natType || "—" }}
+                    <span class="dot-sep">·</span>{{ releaseVersion(node.version) }}
+                  </span>
+                </div>
+                <div class="end">
+                  <span class="tag" :class="node.pathKind === 'relay' ? 'warn' : 'ok'">{{
+                    pathText(node.pathKind)
+                  }}</span>
+                  <span class="lat num" :class="latencyClassOf(node)">{{
+                    latencyText(node.latencyMs)
+                  }}</span>
+                  <svg class="chev" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      :d="ARROW_ICON"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </div>
+              </button>
+
+              <!-- 行内展开：本机到该节点的这一条链路，路径在数据里已经有，直接画。 -->
+              <div v-if="expanded === node.ip" class="node-detail">
+                <RouteGraph
+                  :node="node"
+                  :local-name="snapshot?.hostname || '本机'"
+                  :local-ip="snapshot?.localIp || ''"
+                />
+              </div>
+            </div>
+
+            <div v-if="!remote.length" class="list-empty">暂无节点数据。</div>
+          </div>
         </div>
       </div>
     </div>
@@ -495,22 +505,36 @@ const sortKeys: { id: NodeSortKey; label: string }[] = [
   flex-direction: column;
   gap: var(--s4);
   min-height: 0;
-  padding: var(--s5);
+  padding: var(--s5) var(--s5) var(--s6);
 }
 .column > * {
+  flex: none;
+}
+/* 内容列与服务端同一条：内边距 24/24/32，限宽 1320 居中，宽屏两侧留同样的空。 */
+.page {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-height: 0;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+.page > * {
   flex: none;
 }
 /*
   节点列表：内容少时按内容长（不撑满），内容多时封顶在主区剩余高度——
   上限用 flex 的剩余空间表达，不是写死像素。
 */
-.column > .nodes {
+.page > .nodes {
   flex: 0 1 auto;
   min-height: 0;
   max-height: 100%;
 }
 /* 拓扑图吃掉主区剩余高度：它本来就是"越大越好"的一块，与列表不同。 */
-.column > .topo-wrap {
+.page > .topo-wrap {
   flex: 1 1 auto;
   min-height: 0;
 }
@@ -695,7 +719,7 @@ const sortKeys: { id: NodeSortKey; label: string }[] = [
   color: var(--faint);
   font-size: var(--fs-sm);
 }
-.column > .empty {
+.page > .empty {
   flex: 1 1 auto;
   min-height: 0;
 }
@@ -709,8 +733,8 @@ const sortKeys: { id: NodeSortKey; label: string }[] = [
   overflow: hidden;
 }
 
-/* 窗口窄一档时主区内边距收一档；侧栏宽度由 App 的网格给。 */
-@media (max-width: 1100px) {
+/* 窗口窄一档时主区内边距收一档，断点与服务端 .content 一致（880）；侧栏宽度由 App 的网格给。 */
+@media (max-width: 880px) {
   .column {
     padding: var(--s4);
   }
