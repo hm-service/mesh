@@ -645,11 +645,6 @@ onBeforeUnmount(() => {
     </div>
 
     <template v-if="localDevices.length">
-      <div class="list-head">
-        <span class="list-title">全部设备</span>
-        <span class="list-hint">拖动分组左侧手柄调整顺序，拖动设备行左侧手柄改归属</span>
-      </div>
-
       <div class="groups">
         <section class="group" :data-group-id="0" :class="{ collapsed: isCollapsed(0) }">
           <DeviceGroupHead

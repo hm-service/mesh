@@ -366,22 +366,6 @@ textarea {
   margin-left: auto;
 }
 
-.list-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 2px 0 6px;
-}
-.list-title {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--ink-2);
-}
-.list-hint {
-  color: var(--faint);
-  font-size: var(--fs-xs);
-}
-
 .dev-row {
   display: grid;
   grid-template-columns: var(--dev-cols);
@@ -1565,9 +1549,6 @@ textarea {
   }
   .rows-empty {
     min-height: 40px;
-  }
-  .list-hint {
-    display: none;
   }
   /* 设置页的垂直 tab 在窄屏摊成横向，面板落到下面。 */
   .settings-layout {
