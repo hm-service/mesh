@@ -3,12 +3,11 @@
 # ==========================================
 # 基础镜像钉 manifest list digest（index，不是单架构的 image digest——钉错会让
 # arm64 阶段拿到 amd64 的 rootfs，qemu 直接报 `Invalid ELF image for this architecture`）。
-# 升级时先
-# `podman pull node:26.13.1-alpine`，再用
-# `podman image inspect --format '{{index .RepoDigests 0}}'` 取新 digest 替换这里。
-FROM --platform=$BUILDPLATFORM node:26.13.1-alpine@sha256:a90bda2938f2b57112d94ee2e3722c5346efca76e4a034042b5223197567a16c AS frontend
+# 升级时按 tag 查 Hub 的 tag 接口（`/v2/repositories/library/node/tags/<tag>` 的 `digest`），
+# 再换掉这里；不要用镜像站 podman 拉回来的 RepoDigests——镜像站可能重打包 manifest，哈希对不上。
+FROM --platform=$BUILDPLATFORM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS frontend
 
-RUN npm install -g pnpm@12.23.0
+RUN npm install -g pnpm@12.26.0
 
 WORKDIR /build/frontend
 
@@ -22,7 +21,7 @@ RUN pnpm build
 # 第二阶段：构建 Go 二进制
 # ==========================================
 # 同样钉 digest；tag 里的 alpine 变体会随上游重发漂移。
-FROM --platform=$BUILDPLATFORM golang:1.27.3-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
 
 ARG TARGETOS
 ARG TARGETARCH
