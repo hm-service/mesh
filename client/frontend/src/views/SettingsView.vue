@@ -312,7 +312,7 @@ async function onReset(): Promise<void> {
 </template>
 <style scoped>
 .view{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-gutter:stable}
-.page{max-width:640px;margin:0 auto;padding:var(--s5) var(--s4) var(--s6);display:flex;flex-direction:column;gap:var(--s3)}
+.page{max-width:720px;margin:0 auto;padding:var(--s5) var(--s4) var(--s6);display:flex;flex-direction:column;gap:var(--s3)}
 
 /* 连接卡：卡头是「连接 + 此刻结论」，卡内是公钥、地址、设备名与保存。 */
 .state>header .lamp{margin-right:2px}

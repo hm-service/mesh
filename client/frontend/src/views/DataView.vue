@@ -6,8 +6,6 @@ import MetricRow from "../components/MetricRow.vue";
 import PageHead from "../components/PageHead.vue";
 import RouteGraph from "../components/RouteGraph.vue";
 import {
-  clockTime,
-  dateTime,
   errorMessage,
   joinOrDash,
   latencyClass,
@@ -63,82 +61,6 @@ const latency = computed(() => {
   };
 });
 
-// core 本代的运行时长；轮询每次都会换掉 snapshot 引用，所以它会跟着走。
-const uptime = computed(() => {
-  const started = snapshot.value?.coreStartedAt ?? 0;
-  if (!started) return "—";
-  const seconds = Math.max(0, Math.floor(Date.now() / 1000) - started);
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  if (hours > 0) return hours + "h " + minutes + "m";
-  if (minutes > 0) return minutes + "m";
-  return seconds + "s";
-});
-
-const serverHost = computed(() => (snapshot.value?.serverUrl ?? "").replace(/^https?:\/\//, ""));
-
-// 「本机身份」：认证方式只有两种来源，正式节点用节点私钥，其余用控制面签发的凭据。
-const AUTH_TEXT: Record<string, string> = { formal: "节点私钥", credential: "凭据" };
-
-const authMode = computed(() => snapshot.value?.authMode ?? "");
-const authText = computed(() => AUTH_TEXT[authMode.value] ?? "—");
-const authHint = computed(() => {
-  if (authMode.value === "formal") return "正式节点：配置里有 network_secret，身份是 secure_mode 的节点私钥";
-  if (authMode.value === "credential") return "凭据节点：身份是控制面签发的凭据（config/credential.json）";
-  return "还没有身份：未注册，或配置与凭据都还没下发";
-});
-
-// 正式节点没有凭据，这一行整行不显示；凭据节点还没记下过期时刻时如实写「未知」。
-// 平时显示粗粒度的「x 天后 / x 小时后 / x 分钟后」，完整时刻挂在 tooltip 上；
-// 右栏窄，把绝对时间常驻在那里会把这一行挤成两行。
-const credential = computed(() => {
-  if (authMode.value !== "credential") return null;
-  const at = snapshot.value?.credentialExpiry ?? 0;
-  if (!at) {
-    return { text: "未知", full: "", warn: false, hint: "旧版本的凭据文件里没有记这一项，控制面下次签发时补上", fine: 0 };
-  }
-  const now = Date.now() / 1000;
-  const left = at - now;
-  if (left <= 0) {
-    return { text: "已过期", full: dateTime(at), warn: true, hint: "凭据已过期，控制面下次签发时会换新", fine: 0 };
-  }
-  // 越近越细：超过两天按天、超过两小时按小时、其余按分钟——分钟是能显示的最小粒度。
-  const days = Math.floor(left / 86400);
-  const hours = Math.floor(left / 3600);
-  const minutes = Math.max(1, Math.floor(left / 60));
-  const text = days >= 2 ? days + " 天后" : hours >= 2 ? hours + " 小时后" : minutes + " 分钟后";
-  return { text, full: dateTime(at), warn: false, hint: "控制面给出的凭据过期时刻", fine: days >= 2 ? 0 : hours >= 2 ? 1 : 2 };
-});
-
-// 点击把相对时间换成完整时刻，再点回相对；只有细粒度（天以内）才值得看全。
-const credentialExact = ref(false);
-const credentialText = computed(() => {
-  const item = credential.value;
-  if (!item) return "";
-  return credentialExact.value && item.full ? item.full : item.text;
-});
-
-// 公网 IP 与 NAT 类型来自 core 的 STUN 探测：多台机器各自看到自己的出口地址，
-// 排查打洞失败时要看这一项。core 刚起来那几秒还没探完，如实显示"探测中"。
-const publicIpText = computed(() => {
-  const ips = snapshot.value?.publicIps ?? [];
-  if (ips.length) return ips.join(" / ");
-  return snapshot.value?.coreRunning ? "探测中" : "—";
-});
-
-const publicHint = computed(() => {
-  const ips = snapshot.value?.publicIps ?? [];
-  if (ips.length) return "STUN 报回来的本机公网出口地址";
-  return snapshot.value?.coreRunning ? "core 正在向 STUN 查询出口地址" : "core 未运行";
-});
-
-const natHint = computed(() => {
-  const udp = snapshot.value?.natTypeUdp || "未知";
-  const tcp = snapshot.value?.natTypeTcp || "未知";
-  return "STUN 判定的 NAT 类型（UDP / TCP 分别为 " + udp + " / " + tcp + "）；Unknown 表示探测未完成或 STUN 服务器不足两个";
-});
-
-const configUpdatedAt = computed(() => snapshot.value?.configUpdatedAt ?? 0);
 
 // 展开中的那一行：同一时刻只展开一个，再点同一个收起。
 const expanded = ref("");
@@ -218,8 +140,6 @@ async function onCopy(): Promise<void> {
   }
 }
 
-// 面板地址就是当前页面，浏览器已经给了。
-const panelHost = window.location.host;
 
 // 顶部更新提示条：state 为空表示没有可更新的版本。
 const update = computed(() => {
@@ -255,21 +175,6 @@ async function runApplyUpdate(): Promise<void> {
   }
 }
 
-// 本机身份里的「运行」一栏：条目顺序固定；可选字段（加密算法）另外单独判断。
-const runtimeRows = computed(() => [
-  { key: "core-version", label: "core 版本", value: snapshot.value?.coreVersion || "—", title: snapshot.value?.coreVersion || "" },
-  { key: "core-proc", label: "core 进程", value: snapshot.value?.coreRunning ? "运行中" : "未运行", title: "" },
-  { key: "uptime", label: "已运行", value: uptime.value, title: "" },
-  { key: "heartbeat", label: "最近心跳", value: clockTime(snapshot.value?.lastHeartbeat ?? 0), title: "" },
-  { key: "server", label: "服务端", value: serverHost.value || "—", title: snapshot.value?.serverUrl || "" },
-  { key: "hash", label: "配置 hash", value: snapshot.value?.configHash ? snapshot.value.configHash.slice(0, 12) : "—", title: snapshot.value?.configHash || "" },
-  { key: "config-at", label: "配置更新", value: dateTime(configUpdatedAt.value), title: "config/config.toml 的最后修改时间" },
-  { key: "app", label: "客户端", value: snapshot.value?.appVersion || "—", title: "" },
-  { key: "panel", label: "面板", value: panelHost, title: panelHost },
-]);
-
-// 加密算法是可选字段：配置里没写就没有这一行。
-const encryption = computed(() => snapshot.value?.encryption || "");
 
 // 两个平面各自的灯与文案：灯色与整体状态共用同一套 .lamp 类。
 function lampOf(value: boolean | undefined): string {
@@ -475,51 +380,6 @@ const sortKeys: { id: NodeSortKey; label: string }[] = [
             <div v-if="!remote.length" class="list-empty">暂无节点数据。</div>
           </div>
       </div>
-
-      <aside class="rail scroll">
-        <div class="rail-title">本机身份</div>
-
-        <section class="section">
-          <header>网络</header>
-          <dl class="kv">
-            <div><dt>内网 IP</dt><dd :title="snapshot?.localIp || ''">{{ snapshot?.localIp || '—' }}</dd></div>
-            <div><dt>公网 IP</dt><dd :title="publicHint">{{ publicIpText }}</dd></div>
-            <div><dt>NAT 类型</dt><dd :title="natHint">{{ snapshot?.natTypeUdp || '—' }}</dd></div>
-          </dl>
-        </section>
-
-        <section class="section">
-          <header>身份</header>
-          <dl class="kv">
-            <div><dt>设备名</dt><dd :title="snapshot?.hostname || ''">{{ snapshot?.hostname || '—' }}</dd></div>
-            <div><dt>认证方式</dt><dd :title="authHint">{{ authText }}</dd></div>
-            <div v-if="credential">
-              <dt>凭证过期</dt>
-              <dd
-                :class="{ warn: credential.warn, clickable: credential.full }"
-                :title="credential.full ? credential.full + '\n' + credential.hint + (credential.fine > 0 ? '\n点击切换相对 / 完整时间' : '') : credential.hint"
-                @click="credentialExact = !credentialExact"
-              >{{ credentialText }}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section class="section">
-          <header>运行</header>
-          <dl class="kv">
-            <div v-for="item in runtimeRows" :key="item.key">
-              <dt>{{ item.label }}</dt>
-              <dd :title="item.title || ''">{{ item.value }}</dd>
-            </div>
-            <div v-if="encryption"><dt>加密算法</dt><dd>{{ encryption }}</dd></div>
-            <div v-if="snapshot?.lastError" class="err">
-              <dt>最后错误</dt>
-              <dd :title="snapshot.lastError">{{ snapshot.lastError }}</dd>
-            </div>
-          </dl>
-        </section>
-
-      </aside>
     </div>
   </div>
 </template>
@@ -528,11 +388,11 @@ const sortKeys: { id: NodeSortKey; label: string }[] = [
 .strip{border-radius:0;border-left:0;border-right:0;border-top:0}
 .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* 主区与右栏各自滚动：外层不跟着内容变高，滚动条只出现在各自那一栏里。 */
-.dash{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) var(--rail);overflow:hidden}
+/* 主区单列：外层不跟着内容变高，滚动条只出现在节点列表里。 */
+.dash{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .scroll{min-height:0;overflow-y:auto;scrollbar-gutter:stable}
 /* 主区自己固定：页头、状态行、指标行、列表标题都不滚，只有节点列表滚。 */
-.column{display:flex;flex-direction:column;gap:var(--s4);min-height:0;padding:var(--s5) var(--s5) var(--s5)}
+.column{flex:1 1 auto;display:flex;flex-direction:column;gap:var(--s4);min-height:0;padding:var(--s5)}
 .column>*{flex:none}
 /*
   节点列表：内容少时按内容长（不撑满），内容多时封顶在主区剩余高度——
@@ -541,11 +401,6 @@ const sortKeys: { id: NodeSortKey; label: string }[] = [
 .column>.nodes{flex:0 1 auto;min-height:0;max-height:100%}
 /* 拓扑图吃掉主区剩余高度：它本来就是"越大越好"的一块，与列表不同。 */
 .column>.topo-wrap{flex:1 1 auto;min-height:0}
-.rail{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s5) var(--s4) var(--s6);background:var(--card);border-left:1px solid var(--line)}
-.rail-title{margin-bottom:var(--s1);color:var(--ink-2);font-size:var(--fs-sm);font-weight:600}
-.rail .section{margin-top:0}
-/* 右栏自己滚，卡片不许被压缩：flex 子项默认会缩，窗口一矮就只剩标题。 */
-.rail>.section{flex:none}
 
 /* 两个平面紧跟页头：它们是本页第二个要回答的问题，比指标更靠上。 */
 .planes{display:flex;align-items:center;gap:var(--s4);margin-top:calc(-1 * var(--s2));color:var(--muted);font-size:var(--fs-sm)}
@@ -601,21 +456,8 @@ const sortKeys: { id: NodeSortKey; label: string }[] = [
 .topo-wrap{display:flex;flex:1 1 auto;min-height:320px;border:1px solid var(--line);border-radius:var(--r3);overflow:hidden}
 
 
-/* 右栏贴在下方的错误：整段可读，不截断。 */
-.kv .err dd{color:var(--danger);white-space:normal;text-align:left}
-
-/* 窄一档：还够并排放，只把右栏收窄——堆叠会让主区矮到只剩两行节点。 */
+/* 窗口窄一档时主区内边距收一档；侧栏宽度由 App 的网格给。 */
 @media (max-width:1100px){
-  .dash{grid-template-columns:minmax(0,1fr) var(--rail-tight)}
   .column{padding:var(--s4)}
-  .rail{padding:var(--s4) var(--s3) var(--s5)}
-}
-
-/* 再窄才折到主区下方，两栏仍是各自独立的滚动区——面板本身不滚。
-   890 是并排还能排下四格指标与五行节点的下限。 */
-@media (max-width:890px){
-  .dash{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr);gap:0}
-  .column{padding:var(--s4) var(--s4) var(--s4)}
-  .rail{padding:var(--s4) var(--s4) var(--s6);border-left:0;border-top:1px solid var(--line)}
 }
 </style>

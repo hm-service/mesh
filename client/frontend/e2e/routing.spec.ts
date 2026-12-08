@@ -1,11 +1,12 @@
 import { expect, test } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 
-// 四个板块的标签文案与路径：地址栏、选中态、页面骨架三者必须一起变。
+// 五个板块的标签文案与路径：地址栏、选中态、页面骨架三者必须一起变。
 const TABS = [
   { label: "网络", path: "/admin/network" },
   { label: "服务", path: "/admin/service" },
   { label: "日志", path: "/admin/log" },
+  { label: "运行信息", path: "/admin/runtime" },
   { label: "设置", path: "/admin/config" },
 ] as const;
 
@@ -18,6 +19,8 @@ function skeleton(page: Page, path: string): Locator {
       return page.getByText("全部 2 项正常", { exact: true });
     case "/admin/log":
       return page.getByText("面板已就绪", { exact: true });
+    case "/admin/runtime":
+      return page.getByText("认证方式", { exact: true });
     case "/admin/config":
       return page.getByLabel("控制面地址");
     default:
@@ -39,7 +42,7 @@ test("未知路径落到网络页", async ({ page }) => {
   await expect(page.getByRole("link", { name: "网络" })).toHaveAttribute("aria-current", "page");
 });
 
-test("四个标签：地址栏、选中态与页面骨架一致", async ({ page }) => {
+test("五个标签：地址栏、选中态与页面骨架一致", async ({ page }) => {
   await page.goto("/admin/network");
   for (const tab of TABS) {
     const link = page.getByRole("link", { name: tab.label });

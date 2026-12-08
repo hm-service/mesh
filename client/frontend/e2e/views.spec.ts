@@ -44,6 +44,20 @@ test("日志页：列表与来源筛选", async ({ page }) => {
   await expect(page.getByText(/共 3 行/)).toBeVisible();
 });
 
+test("运行信息页：四段只读信息", async ({ page }) => {
+  await page.goto("/admin/runtime");
+  await expect(page.getByRole("heading", { name: "运行信息" })).toBeVisible();
+
+  // 网络与身份两段补自原右栏，内核、配置与客户端由原「运行」一段拆出。
+  await expect(page.getByText("内网 IP", { exact: true })).toBeVisible();
+  await expect(page.getByText("设备名", { exact: true })).toBeVisible();
+  await expect(page.getByText("认证方式", { exact: true })).toBeVisible();
+  await expect(page.getByText("core 版本", { exact: true })).toBeVisible();
+  await expect(page.getByText("最近心跳", { exact: true })).toBeVisible();
+  await expect(page.getByText("配置 hash", { exact: true })).toBeVisible();
+  await expect(page.getByText("面板地址", { exact: true })).toBeVisible();
+});
+
 test("设置页：表单与保存动作", async ({ page }) => {
   await page.goto("/admin/config");
   await expect(page.getByRole("heading", { name: "设置" })).toBeVisible();

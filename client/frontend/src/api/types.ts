@@ -1,7 +1,7 @@
 // 与 Rust 侧 engine 发出的 JSON 一一对应（见 crates/engine/src/views.rs）。
 
 /** 面板板块。路由路径就是 "/admin/" + 这个值（见 router.ts）。 */
-export type View = "network" | "service" | "log" | "config";
+export type View = "network" | "service" | "log" | "runtime" | "config";
 
 /** ServiceItem 是清单里的一条服务与它这一轮探测的结果（contract/client.md「服务探测」）。 */
 export interface ServiceItem {

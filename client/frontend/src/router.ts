@@ -3,17 +3,19 @@ import { createRouter, createWebHistory, START_LOCATION } from "vue-router";
 import type { View } from "./api/types";
 import DataView from "./views/DataView.vue";
 import LogsView from "./views/LogsView.vue";
+import RuntimeView from "./views/RuntimeView.vue";
 import ServicesView from "./views/ServicesView.vue";
 import SettingsView from "./views/SettingsView.vue";
 
-// 四个板块各一条路由，形状是 /admin/<板块>：/admin/network、/admin/service、
-// /admin/log、/admin/config，与控制台的 /admin/device 那套地址同形。
+// 五个板块各一条路由，形状是 /admin/<板块>：/admin/network、/admin/service、
+// /admin/log、/admin/runtime、/admin/config，与控制台的 /admin/device 那套地址同形。
 // 用 history 而不是 hash：回环服务与 vite 都把非资源路径回给 index.html，路径可以直接
 // 刷新、也能从书签进来。板块标识同时是路由名，地址栏、选中态与数据拉取读的是同一个值。
 export const TABS: readonly { id: View; label: string }[] = [
   { id: "network", label: "网络" },
   { id: "service", label: "服务" },
   { id: "log", label: "日志" },
+  { id: "runtime", label: "运行信息" },
   { id: "config", label: "设置" },
 ];
 
@@ -28,6 +30,7 @@ export const router = createRouter({
     { path: "/admin/network", name: "network", component: DataView },
     { path: "/admin/service", name: "service", component: ServicesView },
     { path: "/admin/log", name: "log", component: LogsView },
+    { path: "/admin/runtime", name: "runtime", component: RuntimeView },
     { path: "/admin/config", name: "config", component: SettingsView },
     // 旧书签与敲错的地址：回默认板块，而不是停在空白页。
     { path: "/:pathMatch(.*)*", redirect: { name: DEFAULT_TAB } },
