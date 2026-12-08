@@ -35,7 +35,9 @@ describe("resolveTemplate", () => {
 
 describe("applyTemplate", () => {
   it("把值原样填进去", () => {
-    expect(applyTemplate('ipv4 = "{{ IP }}"', { IP: "10.126.126.4/24" })).toBe('ipv4 = "10.126.126.4/24"');
+    expect(applyTemplate('ipv4 = "{{ IP }}"', { IP: "10.126.126.4/24" })).toBe(
+      'ipv4 = "10.126.126.4/24"',
+    );
   });
 
   it("同一个占位符出现多次全都替换", () => {

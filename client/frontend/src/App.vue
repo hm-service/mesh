@@ -57,8 +57,29 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.shell{display:grid;grid-template-columns:var(--nav-desktop) minmax(0,1fr);height:100%;overflow:hidden}
-.main{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
-.banner{border-radius:0;border-left:0;border-right:0;border-top:0}
-@media (max-width:1100px){.shell{grid-template-columns:var(--nav-tight) minmax(0,1fr)}}
+.shell {
+  display: grid;
+  grid-template-columns: var(--nav-desktop) minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden;
+}
+.main {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+.banner {
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+}
+@media (max-width: 1100px) {
+  .shell {
+    grid-template-columns: var(--nav-tight) minmax(0, 1fr);
+  }
+}
 </style>

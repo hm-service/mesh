@@ -25,7 +25,9 @@ const emit = defineEmits<{
   cancelRemove: [];
 }>();
 
-const initial = computed(() => (props.pinned ? "未" : props.name.trim().slice(0, 1).toUpperCase() || "?"));
+const initial = computed(() =>
+  props.pinned ? "未" : props.name.trim().slice(0, 1).toUpperCase() || "?",
+);
 const input = ref<HTMLInputElement | null>(null);
 
 watch(
@@ -55,7 +57,9 @@ watch(
       </svg>
     </span>
 
-    <span class="group-badge" :class="{ 'is-neutral': pinned }" aria-hidden="true">{{ initial }}</span>
+    <span class="group-badge" :class="{ 'is-neutral': pinned }" aria-hidden="true">{{
+      initial
+    }}</span>
 
     <!-- 折叠开关是一个真正的 button：名字、统计与箭头都属于它，读屏能播报展开/收起。
          改名/删除按钮在它外面，不能嵌进 button 里。 -->
@@ -73,7 +77,15 @@ watch(
       <span v-if="offline" class="group-stat is-off"><i class="lamp" />{{ offline }} 离线</span>
       <span v-if="!count" class="group-empty-tag">空</span>
       <span class="group-chev" aria-hidden="true">
-        <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <svg
+          class="chev"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
           <path d="M6 3.5 10.5 8 6 12.5" />
         </svg>
       </span>

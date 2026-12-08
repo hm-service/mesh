@@ -1,70 +1,74 @@
 /* 设计令牌只有这一份：颜色、间距、圆角、字号、时长都从这里取。
    客户端面板与服务端控制台用同一套名字与同一套取值，两端的组件才能长得一样。
    改这里之前先想清楚是不是两端都要改——这正是把它放成单一文件的理由。 */
-:root{
+:root {
   /* 面：区分「页面底」「卡片」「凹陷分区」三档，不叠加阴影。 */
-  --bg:#f5f6f8;
-  --card:#fff;
-  --wash:#fafbfc;
-  --disc:#f3f5f8;
+  --bg: #f5f6f8;
+  --card: #fff;
+  --wash: #fafbfc;
+  --disc: #f3f5f8;
   /* 字：正文 / 次要 / 最弱三级，不再有第四级灰。 */
-  --ink:#1b2330;
-  --ink-2:#465162;
-  --muted:#7c8798;
-  --faint:#a3adbb;
+  --ink: #1b2330;
+  --ink-2: #465162;
+  --muted: #7c8798;
+  --faint: #a3adbb;
   /* 线：分隔用 --line，卡片内部分行用 --hair。 */
-  --line:#e3e7ee;
-  --hair:#eef1f5;
+  --line: #e3e7ee;
+  --hair: #eef1f5;
   /* 主色：唯一的可点色。按 8% 叠出 --accent-weak 作选中底与标签底。 */
-  --accent:#2563eb;
-  --accent-weak:rgba(37,99,235,.08);
+  --accent: #2563eb;
+  --accent-weak: rgba(37, 99, 235, 0.08);
   /* 同一档主色的不透明版：需要铺满一块（拓扑里的本机节点）时用它，半透明色会透出底下的连线。 */
-  --accent-wash:#eef3fd;
-  --accent-ink:#1746b3;
+  --accent-wash: #eef3fd;
+  --accent-ink: #1746b3;
   /* 强调色的实色描边：8% 的 weak 在浅底上几乎看不见，展开区的竖轨要用这一档。 */
-  --accent-edge:#bfd3fa;
+  --accent-edge: #bfd3fa;
   /* 语义色各配一个 8% 底：只给标签与提示条，不给整块背景。 */
-  --ok:#16803c;
-  --ok-weak:rgba(22,128,60,.09);
-  --warn:#b45309;
-  --warn-weak:rgba(180,83,9,.09);
-  --danger:#b42318;
-  --danger-weak:rgba(180,35,24,.08);
+  --ok: #16803c;
+  --ok-weak: rgba(22, 128, 60, 0.09);
+  --warn: #b45309;
+  --warn-weak: rgba(180, 83, 9, 0.09);
+  --danger: #b42318;
+  --danger-weak: rgba(180, 35, 24, 0.08);
   /* 状态灯专用：7px 圆点上深红与琥珀几乎分不出来，所以比文字色更亮、色相更开。
      四档对应四种复合状态（已连接 / 控制面已连接 / 仅 VPN 可达 / 离线）。 */
-  --lamp-full:#16a34a;
-  --lamp-half:#e0a800;
-  --lamp-none:#dc2626;
-  --lamp-idle:#b7c0cc;
+  --lamp-full: #16a34a;
+  --lamp-half: #e0a800;
+  --lamp-none: #dc2626;
+  --lamp-idle: #b7c0cc;
   /* 间距：4 的倍数一档。布局只用这几档，不出现 5px、14px、22px。 */
-  --s1:4px;
-  --s2:8px;
-  --s3:12px;
-  --s4:16px;
-  --s5:24px;
-  --s6:32px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
   /* 圆角：控件 8、卡片 10、胶囊 999。 */
-  --r1:6px;
-  --r2:8px;
-  --r3:10px;
-  --r-pill:999px;
+  --r1: 6px;
+  --r2: 8px;
+  --r3: 10px;
+  --r-pill: 999px;
   /* 字号：五档。跨端统一的关键——两端不再各有一套 10.5/11.5/12.5。 */
-  --fs-xs:11px;
-  --fs-sm:12px;
-  --fs:13px;
-  --fs-md:14px;
-  --fs-lg:18px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs: 13px;
+  --fs-md: 14px;
+  --fs-lg: 18px;
   /* 骨架高度：两端都是侧栏品牌行高。 */
-  --appbar-desktop:56px;
+  --appbar-desktop: 56px;
   /* 左侧导航宽度：两端同一套骨架，窗口窄一档时只收宽度，结构不变。 */
-  --nav-desktop:248px;
-  --nav-tight:228px;
+  --nav-desktop: 248px;
+  --nav-tight: 228px;
   /* 动效只用于状态变化，不做装饰性动画。 */
-  --t:0.12s;
+  --t: 0.12s;
   /* 伪元素里的 #fff 与 rgba 仍按 var 走，才不用在组件里写死。 */
-  --white:#fff;
+  --white: #fff;
   /* 西文优先取系统 UI 字体，中文交给各平台自家那套；system-ui 放最前。 */
-  --sans:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",sans-serif;
+  --sans:
+    system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI",
+    "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
   /* 等宽只留给日志正文、地址与指纹这类真需要字符网格的地方。 */
-  --mono:ui-monospace,"Cascadia Mono",Consolas,"SF Mono","Liberation Mono","DejaVu Sans Mono","PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",monospace;
+  --mono:
+    ui-monospace, "Cascadia Mono", Consolas, "SF Mono", "Liberation Mono", "DejaVu Sans Mono",
+    "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", monospace;
 }

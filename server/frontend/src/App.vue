@@ -55,9 +55,12 @@ const refreshedAt = ref("");
 function showToast(title: string, message = "", kind: "ok" | "err" = "ok") {
   toast.value = { title, message, kind };
   if (toastTimer !== undefined) window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => {
-    toast.value = null;
-  }, kind === "err" ? 6000 : 3200);
+  toastTimer = window.setTimeout(
+    () => {
+      toast.value = null;
+    },
+    kind === "err" ? 6000 : 3200,
+  );
 }
 
 function dismissToast() {

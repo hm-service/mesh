@@ -51,7 +51,10 @@ test("五个标签：地址栏、选中态与页面骨架一致", async ({ page 
     await expect(link).toHaveAttribute("aria-current", "page");
     for (const other of TABS) {
       if (other.path === tab.path) continue;
-      await expect(page.getByRole("link", { name: other.label })).not.toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("link", { name: other.label })).not.toHaveAttribute(
+        "aria-current",
+        "page",
+      );
     }
     await expect(skeleton(page, tab.path)).toBeVisible();
   }

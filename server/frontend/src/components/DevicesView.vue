@@ -99,7 +99,9 @@ const stats = computed(() => {
     total,
     online,
     offline: localDevices.value.filter((device) => device.status === "offline").length,
-    outdated: localDevices.value.filter((device) => !!device.appVersion && device.appState !== "current").length,
+    outdated: localDevices.value.filter(
+      (device) => !!device.appVersion && device.appState !== "current",
+    ).length,
   };
 });
 
@@ -150,7 +152,8 @@ function mountSortables() {
         group: {
           name: "devices",
           pull: true,
-          put: (_to: Sortable, _from: Sortable, element: HTMLElement) => element.matches("[data-device-id]"),
+          put: (_to: Sortable, _from: Sortable, element: HTMLElement) =>
+            element.matches("[data-device-id]"),
         },
         draggable: "[data-device-id]",
         handle: "[data-device-handle]",
@@ -330,7 +333,7 @@ function restoreItem(origin: DragOrigin | null) {
   const anchor =
     origin.next && origin.next.parentNode === origin.parent
       ? origin.next
-      : origin.parent.children[origin.index] ?? null;
+      : (origin.parent.children[origin.index] ?? null);
   origin.parent.insertBefore(origin.item, anchor);
 }
 
@@ -367,7 +370,9 @@ function layoutAfterDrop(draggedId: string, groupId: number, index: number): Dev
   for (const section of sections.value) {
     const devices = section.devices.filter((device) => device.id !== draggedId);
     if (section.id === groupId) devices.splice(Math.min(index, devices.length), 0, dragged);
-    devices.forEach((device, position) => layout.push({ id: device.id, groupId: section.id, position }));
+    devices.forEach((device, position) =>
+      layout.push({ id: device.id, groupId: section.id, position }),
+    );
   }
   return layout;
 }
@@ -379,7 +384,8 @@ function finishDrag() {
   // SortableJS 的落点是拿缓存的 pointermove 坐标算的：滚动时指针没动，那个坐标停在滚动
   // 之前，落点会漂到别的组。一律按拖动中实时记录的指针重算。
   const drop = draggedId ? dropAtPointer(draggedId) : null;
-  const layout = draggedId && drop ? layoutAfterDrop(draggedId, drop.groupId, drop.index) : readLayout();
+  const layout =
+    draggedId && drop ? layoutAfterDrop(draggedId, drop.groupId, drop.index) : readLayout();
   // Sortable 已经移动了真实 DOM，而 Vue 的 vnode 仍记得旧位置。先把节点放回
   // 原处，再让响应式数据驱动重排；提交失败时数据回滚即可恢复原样。
   restoreItem(origin);
@@ -459,7 +465,9 @@ async function saveGroupOrder(order: number[]) {
   if (!changes.length) return;
   busy.value = true;
   try {
-    await Promise.all(changes.map((entry) => api.updateGroup(entry.id, { position: entry.position })));
+    await Promise.all(
+      changes.map((entry) => api.updateGroup(entry.id, { position: entry.position })),
+    );
   } catch (err) {
     localGroups.value = snapshot;
     reportError(err, "分组顺序未保存");
@@ -581,48 +589,68 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="page devices-page">
-      <div class="page-head">
-        <div>
-          <h1 class="page-title">设备</h1>
-          <div class="page-sub">test-net · 心跳与 mesh 可达分开判定</div>
-        </div>
-        <div class="page-actions">
-        <button class="btn-with-icon" type="button" title="立即刷新设备列表" @click="emit('refresh')">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">设备</h1>
+        <div class="page-sub">test-net · 心跳与 mesh 可达分开判定</div>
+      </div>
+      <div class="page-actions">
+        <button
+          class="btn-with-icon"
+          type="button"
+          title="立即刷新设备列表"
+          @click="emit('refresh')"
+        >
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
             <path d="M13.2 7.2a5.2 5.2 0 1 1-1.55-3.67" />
             <path d="M13.4 2.4v3.4H10" />
           </svg>
           刷新
         </button>
         <button class="primary" type="button" @click="emit('create')">新建设备</button>
-        </div>
       </div>
+    </div>
 
-      <div class="metrics">
-        <div>
-          <span class="metric-k">设备</span>
-          <span class="metric-v">{{ stats.total }}</span>
-          <span class="metric-n">{{ localGroups.length }} 个分组</span>
-        </div>
-        <div>
-          <span class="metric-k">在线</span>
-          <span class="metric-v">{{ stats.online }}</span>
-          <span class="metric-n">最近 90 秒有心跳</span>
-        </div>
-        <div>
-          <span class="metric-k">离线</span>
-          <span class="metric-v">{{ stats.offline }}</span>
-          <span class="metric-n">等待下一次心跳</span>
-        </div>
-        <div>
-          <span class="metric-k">待更新</span>
-          <span class="metric-v" :class="{ warn: stats.outdated }">{{ stats.outdated }}</span>
-          <span class="metric-n">该平台已发布新版本</span>
-        </div>
+    <div class="metrics">
+      <div>
+        <span class="metric-k">设备</span>
+        <span class="metric-v">{{ stats.total }}</span>
+        <span class="metric-n">{{ localGroups.length }} 个分组</span>
       </div>
+      <div>
+        <span class="metric-k">在线</span>
+        <span class="metric-v">{{ stats.online }}</span>
+        <span class="metric-n">最近 90 秒有心跳</span>
+      </div>
+      <div>
+        <span class="metric-k">离线</span>
+        <span class="metric-v">{{ stats.offline }}</span>
+        <span class="metric-n">等待下一次心跳</span>
+      </div>
+      <div>
+        <span class="metric-k">待更新</span>
+        <span class="metric-v" :class="{ warn: stats.outdated }">{{ stats.outdated }}</span>
+        <span class="metric-n">该平台已发布新版本</span>
+      </div>
+    </div>
 
     <div v-if="allOffline" class="notice warn">
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
         <path d="M8 2.2 14.4 13.4H1.6z" stroke-linejoin="round" />
         <path d="M8 6.4v3" />
         <circle cx="8" cy="11.4" r="0.5" fill="currentColor" />
@@ -668,13 +696,27 @@ onBeforeUnmount(() => {
             :data-group-name="pinned.name"
           >
             <div v-if="!pinned.devices.length" class="rows-empty" :class="{ active: dragging }">
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
                 <path d="M8 3v10M3 8h10" />
               </svg>
-              <span>{{ dragging ? '松开，移入「' + pinned.name + '」' : '空分组，把设备拖到这里' }}</span>
+              <span>{{
+                dragging ? "松开，移入「" + pinned.name + "」" : "空分组，把设备拖到这里"
+              }}</span>
             </div>
             <template v-for="device in pinned.devices" :key="device.id">
-              <DeviceRow :device="device" :expanded="expandedId === device.id" @open="toggleDevice" />
+              <DeviceRow
+                :device="device"
+                :expanded="expandedId === device.id"
+                @open="toggleDevice"
+              />
               <DeviceDetail
                 v-if="expandedId === device.id"
                 :id="device.id"
@@ -698,6 +740,7 @@ onBeforeUnmount(() => {
             :class="{ collapsed: isCollapsed(section.id) }"
           >
             <DeviceGroupHead
+              v-model:editing-name="editingName"
               :name="section.name"
               :count="section.devices.length"
               :online="section.online"
@@ -705,7 +748,6 @@ onBeforeUnmount(() => {
               :collapsed="isCollapsed(section.id)"
               :editing="editingGroup === section.id"
               :confirming="confirmingGroup === section.id"
-              v-model:editing-name="editingName"
               @toggle="toggleCollapse(section.id)"
               @rename="startRename(section)"
               @submit="submitRename(section)"
@@ -721,13 +763,27 @@ onBeforeUnmount(() => {
               :data-group-name="section.name"
             >
               <div v-if="!section.devices.length" class="rows-empty" :class="{ active: dragging }">
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
                   <path d="M8 3v10M3 8h10" />
                 </svg>
-                <span>{{ dragging ? '松开，移入「' + section.name + '」' : '空分组，把设备拖到这里' }}</span>
+                <span>{{
+                  dragging ? "松开，移入「" + section.name + "」" : "空分组，把设备拖到这里"
+                }}</span>
               </div>
               <template v-for="device in section.devices" :key="device.id">
-                <DeviceRow :device="device" :expanded="expandedId === device.id" @open="toggleDevice" />
+                <DeviceRow
+                  :device="device"
+                  :expanded="expandedId === device.id"
+                  @open="toggleDevice"
+                />
                 <DeviceDetail
                   v-if="expandedId === device.id"
                   :id="device.id"
@@ -744,14 +800,27 @@ onBeforeUnmount(() => {
         </div>
 
         <button v-if="!creatingGroup" class="group-add" type="button" @click="beginCreateGroup">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
             <path d="M8 3.2v9.6M3.2 8h9.6" />
           </svg>
           新建分组
         </button>
         <form v-else class="inline-form group-add-form" @submit.prevent="createGroup">
           <span class="group-add-label">新建分组</span>
-          <input v-model="newGroupName" type="text" maxlength="64" placeholder="分组名称" autocomplete="off" />
+          <input
+            v-model="newGroupName"
+            type="text"
+            maxlength="64"
+            placeholder="分组名称"
+            autocomplete="off"
+          />
           <button class="primary" type="submit" :disabled="!newGroupName.trim()">创建</button>
           <button type="button" @click="cancelCreateGroup">取消</button>
         </form>
@@ -760,14 +829,24 @@ onBeforeUnmount(() => {
 
     <div v-else class="empty-state">
       <span class="empty-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
           <rect x="3" y="4" width="18" height="6" rx="1.6" />
           <rect x="3" y="14" width="18" height="6" rx="1.6" />
           <path d="M7 7h.01M7 17h.01" />
         </svg>
       </span>
       <h2>还没有设备</h2>
-      <p>新建设备时填入客户端设置页上的「本机公钥」，再让那台设备点「保存并连接」认领槽位；设备先落在「未分组」，之后拖进分组归档。</p>
+      <p>
+        新建设备时填入客户端设置页上的「本机公钥」，再让那台设备点「保存并连接」认领槽位；设备先落在「未分组」，之后拖进分组归档。
+      </p>
       <button class="primary" type="button" @click="emit('create')">新建设备</button>
     </div>
   </section>

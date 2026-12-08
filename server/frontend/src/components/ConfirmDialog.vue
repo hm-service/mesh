@@ -38,7 +38,9 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
         <slot />
       </div>
       <div class="dialog-actions">
-        <button ref="cancelButton" type="button" :disabled="busy" @click="emit('cancel')">取消</button>
+        <button ref="cancelButton" type="button" :disabled="busy" @click="emit('cancel')">
+          取消
+        </button>
         <button
           :class="danger ? 'danger solid' : 'primary'"
           type="button"

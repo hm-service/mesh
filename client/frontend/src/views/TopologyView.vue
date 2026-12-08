@@ -59,7 +59,9 @@ watch(pickedList, (list) => {
   if (focused.value && !list.some((node) => node.ip === focused.value)) focused.value = "";
 });
 
-const allPicked = computed(() => candidates.value.length > 0 && pickedList.value.length === candidates.value.length);
+const allPicked = computed(
+  () => candidates.value.length > 0 && pickedList.value.length === candidates.value.length,
+);
 
 function toggleAll(): void {
   picked.value = allPicked.value ? new Set() : new Set(candidates.value.map((node) => node.ip));
@@ -120,7 +122,18 @@ const edges = computed<Edge[]>(() => {
     const relay = isRelay(item.node);
     const broken = item.node.row?.pathIncomplete === true;
     if (owner) {
-      out.push(edge(item.node.ip, owner.x, owner.y, item.x, item.y, relay, broken, broken ? "路径不完整" : ""));
+      out.push(
+        edge(
+          item.node.ip,
+          owner.x,
+          owner.y,
+          item.x,
+          item.y,
+          relay,
+          broken,
+          broken ? "路径不完整" : "",
+        ),
+      );
       continue;
     }
     // 中间跳一定会被补进图里，只有数据自相矛盾时才会退回这条带标签的直连。
@@ -160,12 +173,18 @@ const canvas = computed(() => {
   return { x: (minX + maxX - w) / 2, y: (minY + maxY - h) / 2, w, h };
 });
 
-const focusedNode = computed(() => (nodes.value ?? []).find((node) => node.ip === focused.value) ?? null);
+const focusedNode = computed(
+  () => (nodes.value ?? []).find((node) => node.ip === focused.value) ?? null,
+);
 
 const focusedRoute = computed(() => (focusedNode.value ? routeText(focusedNode.value) : "—"));
 
-const directCount = computed(() => pickedList.value.filter((node) => node.pathKind === "direct").length);
-const relayCount = computed(() => pickedList.value.filter((node) => node.pathKind === "relay").length);
+const directCount = computed(
+  () => pickedList.value.filter((node) => node.pathKind === "direct").length,
+);
+const relayCount = computed(
+  () => pickedList.value.filter((node) => node.pathKind === "relay").length,
+);
 
 // 高亮从聚焦节点到本机的整条链：顺着 parent 往上走，边键与 edges 里的生成方式一致
 // （有父节点时用子节点 IP，直接挂在本机下的用 "root-" + IP）。
@@ -208,7 +227,12 @@ const tracing = computed(() => focused.value !== "");
           @click="toggleFocus(node.ip)"
           @keydown.enter="toggleFocus(node.ip)"
         >
-          <input type="checkbox" :checked="isPicked(node.ip)" @click.stop @change="toggle(node.ip)" />
+          <input
+            type="checkbox"
+            :checked="isPicked(node.ip)"
+            @click.stop
+            @change="toggle(node.ip)"
+          />
           <span class="body">
             <span class="line1">
               <span class="name">{{ node.hostname || node.ip }}</span>
@@ -220,7 +244,9 @@ const tracing = computed(() => focused.value !== "");
             </span>
           </span>
         </div>
-        <div v-if="!candidates.length" class="picker-empty">{{ known ? "暂无节点数据。" : TOPOLOGY_UNKNOWN_TEXT }}</div>
+        <div v-if="!candidates.length" class="picker-empty">
+          {{ known ? "暂无节点数据。" : TOPOLOGY_UNKNOWN_TEXT }}
+        </div>
       </div>
     </aside>
 
@@ -233,10 +259,19 @@ const tracing = computed(() => focused.value !== "");
       <div v-else-if="!pickedList.length" class="empty-state">
         <strong>还没有选中节点</strong>
         <p>在左侧勾选节点，这里会画出它们到本机的路径。</p>
-        <button v-if="candidates.length" type="button" @click="toggleAll">全选 {{ candidates.length }} 个节点</button>
+        <button v-if="candidates.length" type="button" @click="toggleAll">
+          全选 {{ candidates.length }} 个节点
+        </button>
       </div>
 
-      <svg v-else :class="{ tracing }" :viewBox="`${canvas.x} ${canvas.y} ${canvas.w} ${canvas.h}`" preserveAspectRatio="xMidYMid meet" role="img" aria-label="节点拓扑">
+      <svg
+        v-else
+        :class="{ tracing }"
+        :viewBox="`${canvas.x} ${canvas.y} ${canvas.w} ${canvas.h}`"
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label="节点拓扑"
+      >
         <line
           v-for="line in edges"
           :key="line.key"
@@ -248,15 +283,23 @@ const tracing = computed(() => focused.value !== "");
           class="edge"
         />
 
-        <g v-for="line in edges.filter((e) => e.label)" :key="line.key + '-label'" class="edge-label">
+        <g
+          v-for="line in edges.filter((e) => e.label)"
+          :key="line.key + '-label'"
+          class="edge-label"
+        >
           <rect :x="line.lx - 34" :y="line.ly - 9" width="68" height="18" rx="9" />
           <text :x="line.lx" :y="line.ly + 4" text-anchor="middle">{{ line.label }}</text>
         </g>
 
         <g class="self" @click="focused = ''">
           <rect :x="CX - BOX_W / 2" :y="CY - BOX_H / 2" :width="BOX_W" :height="BOX_H" rx="8" />
-          <text class="n1" :x="CX - BOX_W / 2 + 12" :y="CY + 1">{{ snapshot?.hostname || "本机" }}</text>
-          <text class="n2" :x="CX - BOX_W / 2 + 12" :y="CY + 18">{{ snapshot?.localIp || "—" }}</text>
+          <text class="n1" :x="CX - BOX_W / 2 + 12" :y="CY + 1">
+            {{ snapshot?.hostname || "本机" }}
+          </text>
+          <text class="n2" :x="CX - BOX_W / 2 + 12" :y="CY + 18">
+            {{ snapshot?.localIp || "—" }}
+          </text>
           <text class="n3" :x="CX + BOX_W / 2 - 12" :y="CY + 18" text-anchor="end">本机</text>
         </g>
 
@@ -264,14 +307,19 @@ const tracing = computed(() => focused.value !== "");
           v-for="item in tree.placed"
           :key="item.node.ip"
           class="node"
-          :class="[item.node.hop ? 'hop' : item.node.row?.pathKind, { focused: focused === item.node.ip, lit: trace.nodes.has(item.node.ip) }]"
+          :class="[
+            item.node.hop ? 'hop' : item.node.row?.pathKind,
+            { focused: focused === item.node.ip, lit: trace.nodes.has(item.node.ip) },
+          ]"
           :transform="`translate(${item.x - BOX_W / 2}, ${item.y - BOX_H / 2})`"
           @click="item.node.hop ? null : toggleFocus(item.node.ip)"
         >
           <rect :width="BOX_W" :height="BOX_H" rx="8" />
           <text class="n1" x="12" y="22">{{ item.node.hostname || item.node.ip }}</text>
           <text class="n2" x="12" y="40">{{ item.node.ip }}</text>
-          <text class="n3" :x="BOX_W - 12" y="40" text-anchor="end">{{ item.node.hop ? "中继" : latencyText(item.node.row?.latencyMs) }}</text>
+          <text class="n3" :x="BOX_W - 12" y="40" text-anchor="end">
+            {{ item.node.hop ? "中继" : latencyText(item.node.row?.latencyMs) }}
+          </text>
         </g>
       </svg>
 
@@ -280,7 +328,10 @@ const tracing = computed(() => focused.value !== "");
       <div v-if="focusedNode" class="selection">
         <strong>{{ focusedNode.hostname || focusedNode.ip }}</strong>
         <span class="mono">{{ focusedNode.ip || "—" }}</span>
-        <span><span class="label">路径</span><span class="route" :title="focusedRoute">{{ focusedRoute }}</span></span>
+        <span
+          ><span class="label">路径</span
+          ><span class="route" :title="focusedRoute">{{ focusedRoute }}</span></span
+        >
         <span><span class="label">延迟</span>{{ latencyText(focusedNode.latencyMs) }}</span>
         <span><span class="label">协议</span>{{ joinOrDash(focusedNode.tunnels) }}</span>
         <span><span class="label">NAT</span>{{ focusedNode.natType || "—" }}</span>
@@ -293,102 +344,394 @@ const tracing = computed(() => focused.value !== "");
         <span class="key relay">中继</span>
         <span class="key broken">路径不完整</span>
         <span class="sep">·</span>
-        <span>已选 {{ pickedList.length }} / {{ candidates.length }} · 直连 {{ directCount }} · 中继 {{ relayCount }}</span>
+        <span
+          >已选 {{ pickedList.length }} / {{ candidates.length }} · 直连 {{ directCount }} · 中继
+          {{ relayCount }}</span
+        >
       </footer>
     </section>
   </div>
 </template>
 
 <style scoped>
-.topo{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:264px minmax(0,1fr);overflow:hidden}
+.topo {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  overflow: hidden;
+}
 
-.picker{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--wash)}
-.picker-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line);font-size:var(--fs-sm);color:var(--muted)}
-.picker-head button{padding:3px 10px;font-size:var(--fs-xs)}
-.picker-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px;scrollbar-gutter:stable}
+.picker {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--wash);
+}
+.picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.picker-head button {
+  padding: 3px 10px;
+  font-size: var(--fs-xs);
+}
+.picker-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px;
+  scrollbar-gutter: stable;
+}
 
-.item{display:flex;align-items:flex-start;gap:8px;padding:8px 8px;border-radius:7px;cursor:pointer}
-.item:hover{background:var(--disc)}
-.item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.item.active{background:var(--accent-wash);box-shadow:inset 0 0 0 1px var(--accent-edge)}
-.item input{margin:3px 0 0;accent-color:var(--accent);flex:0 0 auto}
-.body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
-.line1,.line2{display:flex;align-items:center;gap:8px;min-width:0}
-.name{font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lat{margin-left:auto;font-size:var(--fs-xs);color:var(--muted);flex:0 0 auto}
-.ip{font-size:var(--fs-xs);color:var(--muted)}
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.item:hover {
+  background: var(--disc);
+}
+.item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.item.active {
+  background: var(--accent-wash);
+  box-shadow: inset 0 0 0 1px var(--accent-edge);
+}
+.item input {
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+  flex: 0 0 auto;
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.line1,
+.line2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.name {
+  font-size: var(--fs-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lat {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+.ip {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
 /* 形状（高度、内边距、圆角、字号）取 base.css 的 .tag，这里只加本页的宽度限制与颜色。 */
-.tag{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
-.tag.direct{color:var(--ok);background:var(--ok-weak)}
-.tag.relay{color:var(--warn);background:var(--warn-weak)}
-.picker-empty{padding:13px 8px;font-size:var(--fs-sm);color:var(--muted)}
+.tag {
+  margin-left: auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
+.tag.direct {
+  color: var(--ok);
+  background: var(--ok-weak);
+}
+.tag.relay {
+  color: var(--warn);
+  background: var(--warn-weak);
+}
+.picker-empty {
+  padding: 13px 8px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
 
-.canvas{position:relative;min-width:0;display:flex;flex-direction:column;background:var(--card)}
-svg{flex:1 1 0;min-height:0;width:100%;display:block;padding:8px 12px 0}
+.canvas {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+}
+svg {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: block;
+  padding: 8px 12px 0;
+}
 
-.edge{stroke:var(--line);stroke-width:1.4;transition:opacity var(--t),stroke var(--t)}
-.edge.relay{stroke:var(--lamp-half);stroke-dasharray:5 4;opacity:.9}
+.edge {
+  stroke: var(--line);
+  stroke-width: 1.4;
+  transition:
+    opacity var(--t),
+    stroke var(--t);
+}
+.edge.relay {
+  stroke: var(--lamp-half);
+  stroke-dasharray: 5 4;
+  opacity: 0.9;
+}
 /* 链只走到这里：点线比中继的虚线更"断"，并配一条「路径不完整」的边标签。 */
-.edge.broken{stroke:var(--lamp-none);stroke-dasharray:2 3;opacity:.9}
+.edge.broken {
+  stroke: var(--lamp-none);
+  stroke-dasharray: 2 3;
+  opacity: 0.9;
+}
 
 /* 高亮一条链：其余边压暗，链上的边染成主色并加粗（中继仍保留虚线，只是换个颜色）。 */
-svg.tracing .edge{opacity:.28}
-svg.tracing .edge.lit{opacity:1;stroke:var(--accent);stroke-width:2.2}
-svg.tracing .edge-label{opacity:.35}
+svg.tracing .edge {
+  opacity: 0.28;
+}
+svg.tracing .edge.lit {
+  opacity: 1;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+}
+svg.tracing .edge-label {
+  opacity: 0.35;
+}
 
-.edge-label rect{fill:var(--card);stroke:var(--line)}
-.edge-label text{font-size:var(--fs-xs);fill:var(--muted)}
+.edge-label rect {
+  fill: var(--card);
+  stroke: var(--line);
+}
+.edge-label text {
+  font-size: var(--fs-xs);
+  fill: var(--muted);
+}
 
-.self{cursor:pointer}
+.self {
+  cursor: pointer;
+}
 /* 本机节点要挡住底下的连线：这里用主色的不透明版，不是 8% 的 accent-weak。 */
-.self rect{fill:var(--accent-wash);stroke:var(--accent);stroke-width:1.4}
-.node{cursor:pointer}
-.node rect{fill:var(--card);stroke:var(--line);stroke-width:1.2}
-.node:hover rect{stroke:var(--accent);stroke-opacity:.6}
-.node.relay rect{stroke:var(--lamp-half)}
+.self rect {
+  fill: var(--accent-wash);
+  stroke: var(--accent);
+  stroke-width: 1.4;
+}
+.node {
+  cursor: pointer;
+}
+.node rect {
+  fill: var(--card);
+  stroke: var(--line);
+  stroke-width: 1.2;
+}
+.node:hover rect {
+  stroke: var(--accent);
+  stroke-opacity: 0.6;
+}
+.node.relay rect {
+  stroke: var(--lamp-half);
+}
 /* 中间跳是为画链路补出来的占位节点：虚线框、不可点，和真正的节点区分开。 */
-.node.hop{cursor:default}
-.node.hop rect{fill:var(--wash);stroke:var(--faint);stroke-dasharray:3 3}
-.node.hop .n1{fill:var(--muted);font-weight:400}
-.node.hop .n3{fill:var(--warn)}
+.node.hop {
+  cursor: default;
+}
+.node.hop rect {
+  fill: var(--wash);
+  stroke: var(--faint);
+  stroke-dasharray: 3 3;
+}
+.node.hop .n1 {
+  fill: var(--muted);
+  font-weight: 400;
+}
+.node.hop .n3 {
+  fill: var(--warn);
+}
 /* 链上的节点跟着边一起染主色；中继占位节点保留虚线框，只换颜色。 */
-.node.lit rect{stroke:var(--accent);stroke-width:1.6}
-.node.focused rect{stroke:var(--accent);stroke-width:2}
+.node.lit rect {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+.node.focused rect {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
 
-.self .n1,.node .n1{font-size:var(--fs-sm);fill:var(--ink);font-weight:500}
-.self .n2,.node .n2{font-size:var(--fs-xs);fill:var(--faint)}
-.self .n2{fill:var(--muted)}
-.self .n3,.node .n3{font-size:var(--fs-xs);fill:var(--muted)}
+.self .n1,
+.node .n1 {
+  font-size: var(--fs-sm);
+  fill: var(--ink);
+  font-weight: 500;
+}
+.self .n2,
+.node .n2 {
+  font-size: var(--fs-xs);
+  fill: var(--faint);
+}
+.self .n2 {
+  fill: var(--muted);
+}
+.self .n3,
+.node .n3 {
+  font-size: var(--fs-xs);
+  fill: var(--muted);
+}
 
 /* 一个都没勾选时给一块正经的空状态，而不是把本机摆在空画布正中。 */
-.empty-state{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;text-align:center}
-.empty-state strong{font-size:var(--fs);font-weight:500;color:var(--ink)}
-.empty-state p{margin:0;font-size:var(--fs-sm);color:var(--muted)}
-.empty-state button{margin-top:10px;padding:4px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-sm);cursor:pointer}
-.empty-state button:hover{background:var(--wash)}
+.empty-state {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+}
+.empty-state strong {
+  font-size: var(--fs);
+  font-weight: 500;
+  color: var(--ink);
+}
+.empty-state p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.empty-state button {
+  margin-top: 10px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.empty-state button:hover {
+  background: var(--wash);
+}
 
-.legend{flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 18px 11px;font-size:var(--fs-xs);color:var(--muted)}
-.legend .key{display:inline-flex;align-items:center;gap:5px}
-.legend .key::before{content:"";width:18px;height:0;border-top-width:2px;border-top-style:solid}
-.legend .key.direct::before{border-top-color:var(--faint)}
-.legend .key.relay::before{border-top-color:var(--lamp-half);border-top-style:dashed}
-.legend .key.broken::before{border-top-color:var(--faint);border-top-style:dotted}
-.legend .sep{opacity:.5}
+.legend {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 18px 11px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.legend .key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.legend .key::before {
+  content: "";
+  width: 18px;
+  height: 0;
+  border-top-width: 2px;
+  border-top-style: solid;
+}
+.legend .key.direct::before {
+  border-top-color: var(--faint);
+}
+.legend .key.relay::before {
+  border-top-color: var(--lamp-half);
+  border-top-style: dashed;
+}
+.legend .key.broken::before {
+  border-top-color: var(--faint);
+  border-top-style: dotted;
+}
+.legend .sep {
+  opacity: 0.5;
+}
 
 /* 选中节点的一行详情：与图例同处卡片底部，窄了自动换行。 */
-.selection{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:2px var(--s3);padding:7px 18px 2px;border-top:1px solid var(--hair);font-size:var(--fs-xs);color:var(--ink-2)}
-.selection strong{font-size:var(--fs-sm);font-weight:600;color:var(--ink)}
-.selection .mono{font-family:var(--mono);color:var(--muted)}
-.selection .label{margin-right:5px;color:var(--faint)}
-.selection .route{display:inline-block;max-width:34ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
-.selection button{margin-left:auto;padding:0 4px;border:0;background:none;color:var(--muted);font-size:14px;line-height:1;cursor:pointer}
-.selection button:hover{color:var(--ink)}
+.selection {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s3);
+  padding: 7px 18px 2px;
+  border-top: 1px solid var(--hair);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+.selection strong {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+.selection .mono {
+  font-family: var(--mono);
+  color: var(--muted);
+}
+.selection .label {
+  margin-right: 5px;
+  color: var(--faint);
+}
+.selection .route {
+  display: inline-block;
+  max-width: 34ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.selection button {
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.selection button:hover {
+  color: var(--ink);
+}
 
-button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;font:inherit;cursor:pointer}
-button:hover{filter:brightness(.97)}
+button {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+button:hover {
+  filter: brightness(0.97);
+}
 
-@media(max-width:820px){
-  .topo{grid-template-columns:1fr;grid-template-rows:minmax(0,200px) minmax(0,1fr)}
-  .picker{border-right:0;border-bottom:1px solid var(--line)}
+@media (max-width: 820px) {
+  .topo {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 200px) minmax(0, 1fr);
+  }
+  .picker {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
 }
 </style>

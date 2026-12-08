@@ -49,7 +49,9 @@ const verdict = computed(() => {
   return parts.join(" · ");
 });
 
-const interval = computed(() => Math.max(1, Math.round((services.value?.intervalMs ?? 5000) / 1000)));
+const interval = computed(() =>
+  Math.max(1, Math.round((services.value?.intervalMs ?? 5000) / 1000)),
+);
 const timeout = computed(() => Math.max(1, Math.round((services.value?.timeoutMs ?? 2000) / 1000)));
 
 // 探测停住时页面上的结论就是旧数据。三轮没有新结果就明说它旧了——
@@ -78,7 +80,10 @@ const subtitle = computed(() => {
 // 异常一定是 http 收到了非 2xx（tcp / a2s / quake3 只会是离线），带上状态码才说得清原因。
 function stateTag(item: ServiceItem): { text: string; cls: string } | null {
   if (item.state === "unexpected") {
-    return { text: item.statusCode === undefined ? "异常" : "异常 " + item.statusCode, cls: "warn" };
+    return {
+      text: item.statusCode === undefined ? "异常" : "异常 " + item.statusCode,
+      cls: "warn",
+    };
   }
   if (item.state === "offline") return { text: "离线", cls: "danger" };
   // 探测中是过渡态：用主色胶囊，与呼吸的灯同一个颜色，不占告警色。
@@ -135,7 +140,6 @@ async function activate(item: ServiceItem): Promise<void> {
     copyError.value = "复制失败：" + errorMessage(err);
   }
 }
-
 </script>
 
 <template>
@@ -143,7 +147,15 @@ async function activate(item: ServiceItem): Promise<void> {
     <div class="page">
       <PageHead title="服务" :sub="subtitle">
         <template #actions>
-          <button class="btn" type="button" :disabled="busy" title="立刻取一次探测结果，不等下一轮" @click="onRefresh">刷新</button>
+          <button
+            class="btn"
+            type="button"
+            :disabled="busy"
+            title="立刻取一次探测结果，不等下一轮"
+            @click="onRefresh"
+          >
+            刷新
+          </button>
         </template>
       </PageHead>
 
@@ -169,16 +181,23 @@ async function activate(item: ServiceItem): Promise<void> {
                   class="addr"
                   type="button"
                   :class="{ done: copied === item.id }"
-                  :title="item.address + '\n' + (item.action === 'open' ? '在浏览器打开' : '点击复制地址')"
+                  :title="
+                    item.address + '\n' + (item.action === 'open' ? '在浏览器打开' : '点击复制地址')
+                  "
                   @click="activate(item)"
-                ><span class="addr-text">{{ item.address }}</span><span class="act-mark">{{ addressMark(item) }}</span></button>
+                >
+                  <span class="addr-text">{{ item.address }}</span>
+                  <span class="act-mark">{{ addressMark(item) }}</span>
+                </button>
                 <template v-if="showProtocol(item)">
                   <span class="dot-sep">·</span><span class="proto">{{ item.protocol }}</span>
                 </template>
               </span>
             </div>
             <div class="end">
-              <span v-if="stateTag(item)" class="tag" :class="stateTag(item)?.cls">{{ stateTag(item)?.text }}</span>
+              <span v-if="stateTag(item)" class="tag" :class="stateTag(item)?.cls">{{
+                stateTag(item)?.text
+              }}</span>
               <span class="lat num" :class="latencyClassOf(item)">{{ latencyOf(item) }}</span>
             </div>
           </div>
@@ -187,7 +206,10 @@ async function activate(item: ServiceItem): Promise<void> {
 
       <div v-else class="empty">
         <strong>控制面还没有下发服务清单</strong>
-        <span>清单随心跳下发（每 30 秒一次）。管理员在控制台配置「服务」后，这里会自动出现并开始探测。</span>
+        <span
+          >清单随心跳下发（每 30
+          秒一次）。管理员在控制台配置「服务」后，这里会自动出现并开始探测。</span
+        >
       </div>
     </div>
   </div>
@@ -195,39 +217,128 @@ async function activate(item: ServiceItem): Promise<void> {
 
 <style scoped>
 /* 页面本身不滚：页头、结论行固定，只有服务清单滚。 */
-.view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.page{flex:1 1 auto;min-height:0;padding:var(--s5)}
+.view {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.page {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--s5);
+}
 
 /* 结论行紧跟页头：它是本页第二个要回答的问题，比任何一块都靠前。 */
-.verdict{display:flex;align-items:center;gap:var(--s2);margin-top:calc(-1 * var(--s2));color:var(--ink-2);font-size:var(--fs-sm)}
-.verdict .meta{margin-left:auto;color:var(--faint);font-size:var(--fs-xs);white-space:nowrap}
-.verdict .meta.warn{color:var(--warn)}
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: calc(-1 * var(--s2));
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+.verdict .meta {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.verdict .meta.warn {
+  color: var(--warn);
+}
 
 /* 清单按内容长，超过剩余高度才滚；横向撑满主区。
    不留 scrollbar-gutter：分组带是通长的底色，常驻的滚动条槽会在它右侧留一条空白。 */
-.services{flex:0 1 auto;min-height:0;overflow-y:auto}
+.services {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
 
 /* 分组名是一条分隔带：比行名弱，又比行内的次要文字强，滚起来吸在卡片顶边。 */
-.group-head{position:sticky;top:0;z-index:1;padding:7px 12px;border-top:1px solid var(--line);background:var(--disc);color:var(--ink-2);font-size:var(--fs-sm);font-weight:600}
-.group-head:first-child{border-top:0}
+.group-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 7px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--disc);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.group-head:first-child {
+  border-top: 0;
+}
 
 /* 地址可点：悬停给底，末尾的小记号说明点是打开还是复制。
    地址过长时收成省略号，末尾的记号与协议不被挤掉。 */
-.sub{display:flex;align-items:baseline;min-width:0}
-.addr{display:flex;align-items:baseline;min-width:0;max-width:100%;margin:0 -3px;padding:0 3px;border:0;border-radius:4px;background:none;color:var(--ink-2);font:inherit;cursor:pointer;transition:background var(--t),color var(--t)}
-.addr-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono)}
-.addr:hover{background:var(--disc);color:var(--ink)}
-.addr:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.addr.done{color:var(--ok)}
-.act-mark{flex:none;margin-left:5px;color:var(--faint);font-size:10px}
-.addr:hover .act-mark,.addr.done .act-mark{color:currentColor}
-.proto{flex:none}
+.sub {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.addr {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 -3px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background var(--t),
+    color var(--t);
+}
+.addr-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+}
+.addr:hover {
+  background: var(--disc);
+  color: var(--ink);
+}
+.addr:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.addr.done {
+  color: var(--ok);
+}
+.act-mark {
+  flex: none;
+  margin-left: 5px;
+  color: var(--faint);
+  font-size: 10px;
+}
+.addr:hover .act-mark,
+.addr.done .act-mark {
+  color: currentColor;
+}
+.proto {
+  flex: none;
+}
 
 /* 清单为空时占满剩下的一片，别让提示挤在页头下面一行。 */
-.page>.empty{flex:1 1 auto;min-height:0}
+.page > .empty {
+  flex: 1 1 auto;
+  min-height: 0;
+}
 
 /* 窄一档：只收边距，结构不变。 */
-@media (max-width:1100px){
-  .page{padding:var(--s4)}
+@media (max-width: 1100px) {
+  .page {
+    padding: var(--s4);
+  }
 }
 </style>

@@ -24,7 +24,19 @@ defineProps<{ id: "device" | "log" | "config" }>();
 </template>
 
 <style scoped>
-svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 /* 滑块的两个实心点盖在横线上：用当前色填充，跟着选中态变蓝。 */
-.dot{fill:currentColor;stroke:none}
+.dot {
+  fill: currentColor;
+  stroke: none;
+}
 </style>

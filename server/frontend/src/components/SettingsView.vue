@@ -37,7 +37,9 @@ const loaded = ref(false);
 const busy = ref(false);
 
 /** 编辑类子项（模板/服务）的当前项；面板停在更新页时按模板处理，不参与渲染。 */
-const editorPanel = computed<EditorPanel>(() => (props.panel === "services" ? "services" : "template"));
+const editorPanel = computed<EditorPanel>(() =>
+  props.panel === "services" ? "services" : "template",
+);
 
 const title = computed(() => (editorPanel.value === "template" ? "EasyTier 配置模板" : "服务定义"));
 
@@ -49,7 +51,9 @@ const facts = computed(() =>
       : "JSON · DATA_DIR/services.json · 没有清单",
 );
 
-const draft = computed(() => (editorPanel.value === "template" ? templateDraft.value : servicesDraft.value));
+const draft = computed(() =>
+  editorPanel.value === "template" ? templateDraft.value : servicesDraft.value,
+);
 const dirty = computed(() => draft.value.text !== draft.value.base);
 const message = computed(() => loadError.value || errors.value[editorPanel.value]);
 const canSave = computed(() => loaded.value && !busy.value && dirty.value);
@@ -126,7 +130,11 @@ async function save() {
       errors.value.services = "不是合法的 JSON";
       return;
     }
-    if (typeof parsed !== "object" || parsed === null || !Array.isArray((parsed as { groups?: unknown }).groups)) {
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      !Array.isArray((parsed as { groups?: unknown }).groups)
+    ) {
       errors.value.services = "顶层必须是带 groups 数组的对象";
       return;
     }
@@ -177,7 +185,10 @@ function revert() {
     <div class="page-head">
       <div>
         <h1 class="page-title">设置</h1>
-        <p class="page-sub">控制面的全局配置：新建设备用到的 EasyTier 模板、随心跳下发的服务清单，以及客户端发布的更新包。</p>
+        <p class="page-sub">
+          控制面的全局配置：新建设备用到的 EasyTier
+          模板、随心跳下发的服务清单，以及客户端发布的更新包。
+        </p>
       </div>
     </div>
 
@@ -192,8 +203,16 @@ function revert() {
           @click="select(item.id)"
         >
           {{ item.label }}
-          <span v-if="item.id === 'template' && templateDirty" class="sdirty" aria-hidden="true"></span>
-          <span v-if="item.id === 'services' && servicesDirty" class="sdirty" aria-hidden="true"></span>
+          <span
+            v-if="item.id === 'template' && templateDirty"
+            class="sdirty"
+            aria-hidden="true"
+          ></span>
+          <span
+            v-if="item.id === 'services' && servicesDirty"
+            class="sdirty"
+            aria-hidden="true"
+          ></span>
         </button>
       </nav>
 
@@ -228,7 +247,8 @@ function revert() {
               spellcheck="false"
             />
             <p v-if="editorPanel === 'template'" class="hint">
-              模板里可以写占位符，例如 <code v-pre>{{ IP }}</code>：新建设备时控制台把它们列成表单并预填建议值，
+              模板里可以写占位符，例如
+              <code v-pre>{{ IP }}</code>：新建设备时控制台把它们列成表单并预填建议值，
               提交前必须全部填完，落库的是填好的裸配置。只影响之后的新建设备与显式重置；已建设备的配置在设备详情里单独修改。
             </p>
             <div v-if="message" class="err">{{ message }}</div>

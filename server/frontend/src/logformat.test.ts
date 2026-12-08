@@ -36,8 +36,21 @@ describe("parseLogLine", () => {
 describe("filterLogs", () => {
   const lines = [
     parseLogLine(ACCESS),
-    parseLogLine(JSON.stringify({ timestamp: "2026-12-03T01:39:00+08:00", level: "WARN", msg: "admin surface disabled" })),
-    parseLogLine(JSON.stringify({ timestamp: "2026-12-03T01:39:01+08:00", level: "ERROR", msg: "heartbeat", error: "boom" })),
+    parseLogLine(
+      JSON.stringify({
+        timestamp: "2026-12-03T01:39:00+08:00",
+        level: "WARN",
+        msg: "admin surface disabled",
+      }),
+    ),
+    parseLogLine(
+      JSON.stringify({
+        timestamp: "2026-12-03T01:39:01+08:00",
+        level: "ERROR",
+        msg: "heartbeat",
+        error: "boom",
+      }),
+    ),
   ];
 
   it("按级别从警告以上筛", () => {

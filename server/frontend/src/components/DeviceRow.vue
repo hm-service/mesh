@@ -91,12 +91,16 @@ const updateTo = computed(() => {
     </div>
 
     <div class="cell" data-label="配置">
-      <span :class="configStateClass(device.configState)">{{ configStateText(device.configState) }}</span>
+      <span :class="configStateClass(device.configState)">{{
+        configStateText(device.configState)
+      }}</span>
     </div>
 
     <div class="cell app" data-label="版本">
       <div class="version-line">
-        <span class="version" :class="{ 'is-empty': !device.lastAppVersion }">{{ currentVersion }}</span>
+        <span class="version" :class="{ 'is-empty': !device.lastAppVersion }">{{
+          currentVersion
+        }}</span>
         <span v-if="updateTo" class="tag warn">待更新</span>
       </div>
       <span v-if="updateTo" class="update-to">可更新到 {{ updateTo }}</span>
@@ -106,7 +110,14 @@ const updateTo = computed(() => {
 
     <div class="cell go" :class="{ open: expanded }" aria-hidden="true">
       <span class="go-btn">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
           <path d="M6 3.5 10.5 8 6 12.5" />
         </svg>
       </span>

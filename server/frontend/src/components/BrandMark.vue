@@ -16,12 +16,22 @@ const NODES = [
 
 <template>
   <svg :width="size" :height="size" viewBox="0 0 24 24" aria-hidden="true" class="mark">
-    <rect :x="RECT.x" :y="RECT.y" :width="RECT.width" :height="RECT.height" :rx="RECT.rx" :fill="PLATE" />
+    <rect
+      :x="RECT.x"
+      :y="RECT.y"
+      :width="RECT.width"
+      :height="RECT.height"
+      :rx="RECT.rx"
+      :fill="PLATE"
+    />
     <path :d="LINK" fill="none" :stroke="SPARK" stroke-width="1.55" stroke-linejoin="round" />
     <circle v-for="node in NODES" :key="node.cx" :cx="node.cx" :cy="node.cy" r="1.95" fill="#fff" />
   </svg>
 </template>
 
 <style scoped>
-.mark { display: block; flex: none; }
+.mark {
+  display: block;
+  flex: none;
+}
 </style>

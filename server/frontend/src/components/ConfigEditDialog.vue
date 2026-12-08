@@ -103,7 +103,12 @@ async function save() {
 
 <template>
   <div class="modal" @mousedown="overlay.onMousedown" @click="overlay.onClick">
-    <div class="dialog wide scrolling" role="dialog" aria-modal="true" aria-labelledby="config-dialog-title">
+    <div
+      class="dialog wide scrolling"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="config-dialog-title"
+    >
       <h2 id="config-dialog-title" class="dialog-title">查看与编辑配置</h2>
       <div class="dialog-sub">
         {{ device.name }}<template v-if="device.hostname"> · {{ device.hostname }}</template>
@@ -131,7 +136,12 @@ async function save() {
           :disabled="saving"
         >
           <template #actions>
-            <button class="ghost" type="button" :disabled="resetting || saving" @click="resetToTemplate">
+            <button
+              class="ghost"
+              type="button"
+              :disabled="resetting || saving"
+              @click="resetToTemplate"
+            >
               {{ resetting ? "读取中…" : "重置为模板" }}
             </button>
           </template>

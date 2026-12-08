@@ -111,7 +111,9 @@ function buildConfig(): { config: string } | { error: string } {
     tab.value = "file";
     return {
       error:
-        "占位符 " + placeholderOf(missing) + " 还没有值：请在「配置」里填好，或者直接在「配置文件」里把它换成具体值",
+        "占位符 " +
+        placeholderOf(missing) +
+        " 还没有值：请在「配置」里填好，或者直接在「配置文件」里把它换成具体值",
     };
   }
   try {
@@ -182,7 +184,10 @@ defineExpose({ buildConfig, setText });
       <template v-if="mode === 'template'">这份模板没有可填的占位符，直接提交即可。</template>
       <template v-else>这份配置里没有能识别的字段，请到「配置文件」里改。</template>
     </p>
-    <p class="hint">地址按全网约定的 /24 写。同一个地址允许多台设备共用（迁移期新旧并存时就是这样），但一般应当各自不同。</p>
+    <p class="hint">
+      地址按全网约定的 /24
+      写。同一个地址允许多台设备共用（迁移期新旧并存时就是这样），但一般应当各自不同。
+    </p>
   </template>
 
   <template v-else>
@@ -195,7 +200,10 @@ defineExpose({ buildConfig, setText });
     />
     <p class="hint">
       <template v-if="mode === 'template'">
-        这是模板原文：占位符（形如 <code v-pre>{{ IP }}</code>）原样保留，提交前必须全部填完——在「配置」里填，或直接在这里改成具体值。
+        这是模板原文：占位符（形如
+        <code v-pre>{{
+          IP
+        }}</code>）原样保留，提交前必须全部填完——在「配置」里填，或直接在这里改成具体值。
       </template>
       <template v-else>
         这是设备实际拿到的裸配置，表单里的值已经填好；也可以直接改这里，会重新解析回表单。

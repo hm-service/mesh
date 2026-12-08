@@ -160,12 +160,21 @@ onBeforeUnmount(() => {
           {{ item.label }}<span class="n">{{ counts[item.id] }}</span>
         </button>
       </div>
-      <input v-model="query" class="q" type="search" placeholder="过滤日志内容" autocomplete="off" spellcheck="false" />
+      <input
+        v-model="query"
+        class="q"
+        type="search"
+        placeholder="过滤日志内容"
+        autocomplete="off"
+        spellcheck="false"
+      />
       <span v-if="errorText" class="err-text">{{ errorText }}</span>
       <span class="grow" />
       <button class="btn" type="button" :disabled="busy" @click="refresh">刷新</button>
       <button class="btn follow" type="button" :class="{ on: following }" @click="pinBottom">
-        <i class="lamp" :class="following ? 'full' : 'none'" />{{ following ? "跟随中" : "回到最新" }}
+        <i class="lamp" :class="following ? 'full' : 'none'" />{{
+          following ? "跟随中" : "回到最新"
+        }}
       </button>
     </div>
 
@@ -197,42 +206,143 @@ onBeforeUnmount(() => {
 
 <style scoped>
 /* 与客户端日志页同一套布局：工具条 + 日志区 + 底栏，整页不滚。 */
-.view { flex: 1 1 auto; height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--card); }
-.grow { flex: 1; min-width: 0; }
+.view {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--card);
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
 
 /* 工具条只放四件事：级别分段、内容过滤、刷新、是否跟随。 */
-.bar { flex: none; display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
-.q { max-width: 320px; flex: 1 1 auto; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r2); background: var(--card); color: var(--ink); font: inherit; font-size: var(--fs-sm); outline: none; }
-.q:focus { border-color: var(--accent); }
-.q::placeholder { color: var(--faint); }
-.err-text { color: var(--danger); font-size: var(--fs-sm); }
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-bottom: 1px solid var(--line);
+}
+.q {
+  max-width: 320px;
+  flex: 1 1 auto;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  outline: none;
+}
+.q:focus {
+  border-color: var(--accent);
+}
+.q::placeholder {
+  color: var(--faint);
+}
+.err-text {
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
 
 /* 跟随按钮借用 .btn，只补一颗灯；跟随中那档用绿色描边。 */
-.follow .lamp { width: 6px; height: 6px; }
-.follow.on { border-color: rgba(22, 128, 60, 0.35); color: var(--ok); }
+.follow .lamp {
+  width: 6px;
+  height: 6px;
+}
+.follow.on {
+  border-color: rgba(22, 128, 60, 0.35);
+  color: var(--ok);
+}
 
 /* 日志是唯一用等宽字体的地方：字符网格本身就是信息。左边缘那条 2px 的线
    只在告警行出现，正常行留透明占位，免得两种行宽度不一致。 */
-.logbox { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--s2) 0; font: var(--fs-sm)/1.65 var(--mono); color: var(--ink-2); scrollbar-gutter: stable; }
-.lrow { display: grid; grid-template-columns: 58px 46px minmax(0, 1fr); gap: var(--s2); align-items: baseline; padding: 2px var(--s4); border-left: 2px solid transparent; }
-.lrow:hover { background: var(--wash); }
-.lrow.lv-warn { background: var(--warn-weak); border-left-color: var(--lamp-half); }
-.lrow.lv-error { background: var(--danger-weak); border-left-color: var(--danger); }
+.logbox {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--s2) 0;
+  font: var(--fs-sm)/1.65 var(--mono);
+  color: var(--ink-2);
+  scrollbar-gutter: stable;
+}
+.lrow {
+  display: grid;
+  grid-template-columns: 58px 46px minmax(0, 1fr);
+  gap: var(--s2);
+  align-items: baseline;
+  padding: 2px var(--s4);
+  border-left: 2px solid transparent;
+}
+.lrow:hover {
+  background: var(--wash);
+}
+.lrow.lv-warn {
+  background: var(--warn-weak);
+  border-left-color: var(--lamp-half);
+}
+.lrow.lv-error {
+  background: var(--danger-weak);
+  border-left-color: var(--danger);
+}
 /* ERROR 行正文也取红色：只靠两种 8% 底纹，红与橙在浅底上几乎分不出来。 */
-.lrow.lv-error .ltx { color: var(--danger); }
-.lts { color: var(--faint); }
+.lrow.lv-error .ltx {
+  color: var(--danger);
+}
+.lts {
+  color: var(--faint);
+}
 /* 级别列与客户端日志页的来源列同一档灰：级别主要靠整行底纹与左边缘竖线，
    只有 ERROR 的正文再染红。 */
-.lsrc { font-size: var(--fs-xs); color: var(--faint); }
-.ltx { white-space: pre-wrap; word-break: break-all; }
+.lsrc {
+  font-size: var(--fs-xs);
+  color: var(--faint);
+}
+.ltx {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
 
-.foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px var(--s4); border-top: 1px solid var(--line); background: var(--wash); font-size: var(--fs-xs); color: var(--muted); }
-.foot .dim { color: var(--faint); }
+.foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 7px var(--s4);
+  border-top: 1px solid var(--line);
+  background: var(--wash);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.foot .dim {
+  color: var(--faint);
+}
 
 @media (max-width: 760px) {
-  .bar { flex-wrap: wrap; gap: var(--s2); }
-  .q { max-width: none; order: 3; flex-basis: 100%; }
-  .logbox { font-size: var(--fs-xs); }
-  .lrow { grid-template-columns: 52px 42px minmax(0, 1fr); padding: 2px var(--s3); }
+  .bar {
+    flex-wrap: wrap;
+    gap: var(--s2);
+  }
+  .q {
+    max-width: none;
+    order: 3;
+    flex-basis: 100%;
+  }
+  .logbox {
+    font-size: var(--fs-xs);
+  }
+  .lrow {
+    grid-template-columns: 52px 42px minmax(0, 1fr);
+    padding: 2px var(--s3);
+  }
 }
 </style>

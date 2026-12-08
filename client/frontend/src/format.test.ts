@@ -152,10 +152,11 @@ describe("节点表排序", () => {
       "10.126.126.10",
     ]);
     // 不是合法 IPv4 的行退回文本比较，不参与数值序。
-    expect(sortNodes([row({ ip: "not-an-ip" }), row({ ip: "10.0.0.2" })], "ip", "asc").map((node) => node.ip)).toEqual([
-      "10.0.0.2",
-      "not-an-ip",
-    ]);
+    expect(
+      sortNodes([row({ ip: "not-an-ip" }), row({ ip: "10.0.0.2" })], "ip", "asc").map(
+        (node) => node.ip,
+      ),
+    ).toEqual(["10.0.0.2", "not-an-ip"]);
   });
 
   it("路径按 直达 < 中继 < 未知 的稳定秩", () => {
@@ -195,5 +196,4 @@ describe("节点表排序", () => {
     ];
     expect(names(sortNodes(list, "latency", "asc"))).toEqual(["first", "second", "third"]);
   });
-
 });

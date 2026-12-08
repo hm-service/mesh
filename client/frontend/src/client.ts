@@ -20,9 +20,7 @@ const pollError = ref("");
 const actionError = ref("");
 // 安装新版本时进程会退出、面板随之断开，这段时间不该报“后端调用失败”。
 const restarting = ref(false);
-const banner = computed(() =>
-  restarting.value ? "" : actionError.value || pollError.value,
-);
+const banner = computed(() => (restarting.value ? "" : actionError.value || pollError.value));
 
 export function setActionError(message: string): void {
   actionError.value = message;

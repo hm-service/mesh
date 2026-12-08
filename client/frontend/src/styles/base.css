@@ -1,131 +1,499 @@
 /* 全局基线与几个跨页复用的原语。组件里只写它自己独有的东西，形状与间距一律取令牌。 */
 
-*{box-sizing:border-box}
-html,body,#app{height:100%}
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#app {
+  height: 100%;
+}
 /* 不加 -webkit-font-smoothing:antialiased：在 Windows 上它会把 ClearType 的
    次像素抗锯齿换成灰度抗锯齿，13px 中文会变灰变闷。 */
-body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:var(--fs)/1.55 var(--sans)}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--fs)/1.55 var(--sans);
+}
 
 /* 数字列一律等宽对齐，省掉每个表格自己去排 tabular-nums。 */
-.num,dd,time,.tnum{font-variant-numeric:tabular-nums}
-[hidden]{display:none!important}
+.num,
+dd,
+time,
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+[hidden] {
+  display: none !important;
+}
 
 /* ---------- 页面骨架 ---------- */
 /* 每页都是同一条竖轴：页头行（标题 + 动作）→ 指标行 → 列表。页面自己只管滚动区。 */
 /* 纵向排列，但子项不参与伸缩：内容多高就多高，撑出滚动条而不是把每一块都拉高。 */
-.page{display:flex;flex-direction:column;gap:var(--s4);min-height:0}
-.page>*{flex:none}
-.page-head{display:flex;align-items:flex-end;gap:var(--s3);flex-wrap:wrap}
-.page-title{margin:0;font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;line-height:1.3}
-.page-sub{margin-top:2px;color:var(--muted);font-size:var(--fs-sm)}
-.page-actions{margin-left:auto;display:flex;flex-wrap:wrap;gap:var(--s2)}
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-height: 0;
+}
+.page > * {
+  flex: none;
+}
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s3);
+  flex-wrap: wrap;
+}
+.page-title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+.page-sub {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.page-actions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
 
 /* ---------- 指标行 ---------- */
 /* 桌面四格一行；窄到这个宽度以下折成两行两列，格子之间的线由 gap+底色画出来。 */
-.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r3);overflow:hidden}
-.metrics>div{min-width:0;padding:10px 12px 11px;background:var(--card)}
-.metric-k{display:block;color:var(--muted);font-size:var(--fs-xs)}
-.metric-v{display:block;font-size:19px;font-weight:600;line-height:1.25;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.metric-v small{margin-left:2px;font-size:var(--fs-xs);font-weight:500;color:var(--muted)}
-.metric-n{display:block;color:var(--faint);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.metric-v.warn{color:var(--warn)}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  overflow: hidden;
+}
+.metrics > div {
+  min-width: 0;
+  padding: 10px 12px 11px;
+  background: var(--card);
+}
+.metric-k {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.metric-v {
+  display: block;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.metric-v small {
+  margin-left: 2px;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--muted);
+}
+.metric-n {
+  display: block;
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.metric-v.warn {
+  color: var(--warn);
+}
 
 /* ---------- 行列表 ---------- */
 /* 两端共用的一种列表：卡片里一行行排列，首列是主名，右端是标签与数字。
    不追求列对齐（那一列本来就窄），所以用 flex 而不是 grid。 */
-.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r3);overflow:hidden}
+.list {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  overflow: hidden;
+}
 /* 行高是内容撑的：不给 .row 设高度，也不让子项被 flex 拉伸出多余的空隙。
    名字用 .main 时注意别和页面级的主区容器撞名（那是 .column）。 */
-.row{display:flex;align-items:center;gap:10px;min-width:0;padding:9px 12px;border-top:1px solid var(--hair)}
-.row>*{flex-shrink:0}
-.row>.main{flex:1 1 auto;flex-shrink:1}
-.row:first-child{border-top:0}
-.row.quiet{background:var(--wash)}
-.row .main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.row .name{font-size:var(--fs);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .sub{color:var(--muted);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .end{flex:none;display:flex;align-items:center;gap:var(--s2)}
-.row .num{font-size:var(--fs-sm);color:var(--ink-2);min-width:40px;text-align:right}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 12px;
+  border-top: 1px solid var(--hair);
+}
+.row > * {
+  flex-shrink: 0;
+}
+.row > .main {
+  flex: 1 1 auto;
+  flex-shrink: 1;
+}
+.row:first-child {
+  border-top: 0;
+}
+.row.quiet {
+  background: var(--wash);
+}
+.row .main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.row .name {
+  font-size: var(--fs);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row .sub {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row .end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.row .num {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  min-width: 40px;
+  text-align: right;
+}
 
 /* ---------- 行内小件 ---------- */
 /* 分隔符与延迟数字：网络页与首页两种列表共用，规则只写一份。 */
-.dot-sep{flex:none;margin:0 5px;color:var(--faint)}
-.lat{min-width:56px;text-align:right;font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
-.lat.latency-fast{color:var(--ok)}
-.lat.latency-medium{color:var(--warn)}
-.lat.latency-slow{color:var(--danger)}
-.lat.latency-unknown{color:var(--faint)}
-.lat.latency-plain{color:var(--ink-2)}
+.dot-sep {
+  flex: none;
+  margin: 0 5px;
+  color: var(--faint);
+}
+.lat {
+  min-width: 56px;
+  text-align: right;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.lat.latency-fast {
+  color: var(--ok);
+}
+.lat.latency-medium {
+  color: var(--warn);
+}
+.lat.latency-slow {
+  color: var(--danger);
+}
+.lat.latency-unknown {
+  color: var(--faint);
+}
+.lat.latency-plain {
+  color: var(--ink-2);
+}
 
 /* ---------- 状态灯与标签 ---------- */
-.lamp{flex:none;width:7px;height:7px;border-radius:50%;background:var(--lamp-idle)}
-.lamp.full{background:var(--lamp-full)}
-.lamp.half{background:var(--lamp-half)}
-.lamp.none{background:var(--lamp-none)}
-.lamp.pending{background:var(--accent);animation:pulse 1.4s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.lamp {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lamp-idle);
+}
+.lamp.full {
+  background: var(--lamp-full);
+}
+.lamp.half {
+  background: var(--lamp-half);
+}
+.lamp.none {
+  background: var(--lamp-none);
+}
+.lamp.pending {
+  background: var(--accent);
+  animation: pulse 1.4s infinite;
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
 
 /* 小标签：表达分类与状态，不给按钮用。 */
-.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:var(--r-pill);background:var(--disc);color:var(--ink-2);font-size:var(--fs-xs);white-space:nowrap}
-.tag.ok{background:var(--ok-weak);color:var(--ok)}
-.tag.warn{background:var(--warn-weak);color:var(--warn)}
-.tag.danger{background:var(--danger-weak);color:var(--danger)}
-.tag.accent{background:var(--accent-weak);color:var(--accent)}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--r-pill);
+  background: var(--disc);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.tag.ok {
+  background: var(--ok-weak);
+  color: var(--ok);
+}
+.tag.warn {
+  background: var(--warn-weak);
+  color: var(--warn);
+}
+.tag.danger {
+  background: var(--danger-weak);
+  color: var(--danger);
+}
+.tag.accent {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
 
 /* ---------- 按钮：三档 ---------- */
 /* secondary（默认描边）/ primary（实心主色）/ quiet（无框，用于行内与文字动作）。 */
-button{font-family:inherit}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);color:var(--ink);font-size:var(--fs-sm);white-space:nowrap;cursor:pointer;transition:background var(--t),border-color var(--t),color var(--t)}
-.btn:hover:not(:disabled){background:var(--disc)}
-.btn:disabled{opacity:.45;cursor:default}
-.btn.primary{border-color:var(--accent);background:var(--accent);color:var(--white)}
-.btn.primary:hover:not(:disabled){background:var(--accent-ink);border-color:var(--accent-ink)}
-.btn.quiet{border-color:transparent;background:none;color:var(--accent);padding:0 4px}
-.btn.quiet:hover:not(:disabled){background:var(--accent-weak)}
-.btn.danger{border-color:rgba(180,35,24,.35);color:var(--danger)}
-.btn.danger:hover:not(:disabled){background:var(--danger-weak)}
+button {
+  font-family: inherit;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--t),
+    border-color var(--t),
+    color var(--t);
+}
+.btn:hover:not(:disabled) {
+  background: var(--disc);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--white);
+}
+.btn.primary:hover:not(:disabled) {
+  background: var(--accent-ink);
+  border-color: var(--accent-ink);
+}
+.btn.quiet {
+  border-color: transparent;
+  background: none;
+  color: var(--accent);
+  padding: 0 4px;
+}
+.btn.quiet:hover:not(:disabled) {
+  background: var(--accent-weak);
+}
+.btn.danger {
+  border-color: rgba(180, 35, 24, 0.35);
+  color: var(--danger);
+}
+.btn.danger:hover:not(:disabled) {
+  background: var(--danger-weak);
+}
 
 /* ---------- 分段控件 ---------- */
 /* 布局参数放 :root，组件本身跨端复用的意思。 */
-.segmented{display:inline-flex;gap:2px;padding:3px;border-radius:var(--r2);background:var(--disc)}
-.segmented button{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 11px;border:0;border-radius:var(--r1);background:none;color:var(--muted);font-size:var(--fs-sm);cursor:pointer}
-.segmented button:hover{color:var(--ink)}
-.segmented button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.08)}
-.segmented .n{font-size:var(--fs-xs);color:var(--faint);font-variant-numeric:tabular-nums}
-.segmented button.on .n{color:var(--muted)}
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r2);
+  background: var(--disc);
+}
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--r1);
+  background: none;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.segmented button:hover {
+  color: var(--ink);
+}
+.segmented button.on {
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+.segmented .n {
+  font-size: var(--fs-xs);
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.segmented button.on .n {
+  color: var(--muted);
+}
 
 /* ---------- 分区卡片 ---------- */
-.section{margin-top:var(--s3);background:var(--card);border:1px solid var(--line);border-radius:var(--r3);overflow:hidden}
-.section:first-child{margin-top:0}
-.section>header{display:flex;align-items:center;gap:var(--s2);padding:10px 12px;border-bottom:1px solid var(--hair);color:var(--ink-2);font-size:var(--fs-sm);font-weight:600}
+.section {
+  margin-top: var(--s3);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  overflow: hidden;
+}
+.section:first-child {
+  margin-top: 0;
+}
+.section > header {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
 
 /* ---------- 键值行 ---------- */
 /* 左标签右值的两栏，行间一条 hair 线；值一律右对齐、可省略。 */
 /* dl 带 UA 默认的 1em 上下边距，不清掉的话卡片标题与第一行之间会多出一条空行。 */
-.kv{margin:0}
-.kv>div{display:flex;align-items:baseline;gap:var(--s3);min-width:0;padding:9px 12px;border-top:1px solid var(--hair)}
-.kv>div:first-child{border-top:0}
-.kv dt{flex:none;width:84px;color:var(--muted);font-size:var(--fs-sm)}
-.kv dd{flex:1;min-width:0;margin:0;font-size:var(--fs);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kv dd.warn{color:var(--warn)}
-.kv dd.clickable{cursor:pointer;border-radius:var(--r1)}
-.kv dd.clickable:hover{background:var(--disc);text-decoration:underline;text-underline-offset:2px}
+.kv {
+  margin: 0;
+}
+.kv > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+  min-width: 0;
+  padding: 9px 12px;
+  border-top: 1px solid var(--hair);
+}
+.kv > div:first-child {
+  border-top: 0;
+}
+.kv dt {
+  flex: none;
+  width: 84px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.kv dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kv dd.warn {
+  color: var(--warn);
+}
+.kv dd.clickable {
+  cursor: pointer;
+  border-radius: var(--r1);
+}
+.kv dd.clickable:hover {
+  background: var(--disc);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 
 /* ---------- 提示条 ---------- */
-.notice{display:flex;align-items:center;gap:var(--s2);padding:8px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--wash);color:var(--ink-2);font-size:var(--fs-sm)}
-.notice.error{border-color:rgba(180,35,24,.3);background:var(--danger-weak);color:var(--danger)}
-.notice.warn{border-color:rgba(180,83,9,.3);background:var(--warn-weak);color:var(--warn)}
-.notice.info{border-color:rgba(37,99,235,.28);background:var(--accent-weak);color:var(--accent-ink)}
-.notice .end{margin-left:auto;flex:none;display:flex;gap:var(--s2)}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--wash);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+.notice.error {
+  border-color: rgba(180, 35, 24, 0.3);
+  background: var(--danger-weak);
+  color: var(--danger);
+}
+.notice.warn {
+  border-color: rgba(180, 83, 9, 0.3);
+  background: var(--warn-weak);
+  color: var(--warn);
+}
+.notice.info {
+  border-color: rgba(37, 99, 235, 0.28);
+  background: var(--accent-weak);
+  color: var(--accent-ink);
+}
+.notice .end {
+  margin-left: auto;
+  flex: none;
+  display: flex;
+  gap: var(--s2);
+}
 
 /* ---------- 空态 ---------- */
-.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:48px 24px;text-align:center}
-.empty strong{font-size:var(--fs);font-weight:500}
-.empty span{max-width:46ch;color:var(--muted);font-size:var(--fs-sm)}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 48px 24px;
+  text-align: center;
+}
+.empty strong {
+  font-size: var(--fs);
+  font-weight: 500;
+}
+.empty span {
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
 
 /* ---------- 桌面断点 ---------- */
 /* 客户端面板是桌面上原生窗口里的页面：主区还排得开四格时不折，
    否则指标行会白白吃掉一行高度，把下面的列表挤短。 */
-@media (max-width:720px){
-  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width: 720px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

@@ -15,6 +15,10 @@ defineProps<{ title: string; sub?: string }>();
 </template>
 
 <style scoped>
-.titles{min-width:0}
-.page-sub{margin:2px 0 0}
+.titles {
+  min-width: 0;
+}
+.page-sub {
+  margin: 2px 0 0;
+}
 </style>

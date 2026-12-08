@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { api, ApiError, type DeviceDetail, type DeviceSummary, type GroupView, type ReleasesPayload } from "../api";
+import {
+  api,
+  ApiError,
+  type DeviceDetail,
+  type DeviceSummary,
+  type GroupView,
+  type ReleasesPayload,
+} from "../api";
 import { copyText } from "../clipboard";
 import { nowSec } from "../clock";
 import {
@@ -88,7 +95,10 @@ const cooling = computed(() => {
 const coolingMinutes = computed(() => {
   const credential = device.value?.credential;
   if (!credential) return 0;
-  return Math.max(1, Math.ceil((credential.issuedAt + ROTATE_COOLDOWN_SECONDS - nowSec.value) / 60));
+  return Math.max(
+    1,
+    Math.ceil((credential.issuedAt + ROTATE_COOLDOWN_SECONDS - nowSec.value) / 60),
+  );
 });
 
 const formal = computed(() => device.value?.identity === "formal");
@@ -96,7 +106,8 @@ const formal = computed(() => device.value?.identity === "formal");
 const identityUnknown = computed(() => device.value?.identity === "");
 
 const rotateHint = computed(() => {
-  if (identityUnknown.value) return "配置无法解析，无法判断这台设备是不是正式节点；先修正配置再签发凭据。";
+  if (identityUnknown.value)
+    return "配置无法解析，无法判断这台设备是不是正式节点；先修正配置再签发凭据。";
   if (formal.value) return "正式节点用 network_secret 认证，不使用凭据，轮换没有意义。";
   if (cooling.value) {
     return `${relTime(device.value?.credential?.issuedAt ?? 0, nowSec.value)}刚签发，约 ${coolingMinutes.value} 分钟后才能再签；冷却内再签只会让等待重新计时。`;
@@ -197,7 +208,12 @@ async function rebindKey() {
     rebindKeyValue.value = "";
     await load();
     emit("changed");
-    emit("toast", "已更换设备公钥", "旧公钥已失效，等待新客户端连接；新客户端点「保存并连接」即可接入", "ok");
+    emit(
+      "toast",
+      "已更换设备公钥",
+      "旧公钥已失效，等待新客户端连接；新客户端点「保存并连接」即可接入",
+      "ok",
+    );
   } catch (err) {
     showError(err, "更换设备公钥失败");
   } finally {
@@ -260,85 +276,91 @@ async function remove() {
       <section class="section">
         <header>设备信息</header>
         <div class="section-body">
-      <div class="facts">
-        <div class="fact">
-          <div class="k">身份</div>
-          <div class="v">{{ identityText(device.identity) }}</div>
-        </div>
-        <div class="fact">
-          <div class="k">mesh 地址</div>
-          <div class="v">{{ fixedAddress(device) }}</div>
-        </div>
-        <div class="fact">
-          <div class="k">槽位</div>
-          <div class="v mono">{{ device.id }}</div>
-        </div>
-        <div class="fact">
-          <div class="k">主机名</div>
-          <div class="v">{{ device.hostname || "—" }}</div>
-        </div>
-        <div class="fact">
-          <div class="k">分组</div>
-          <div class="v">{{ groupName }}</div>
-        </div>
-        <div class="fact">
-          <div class="k">最近 IP</div>
-          <div class="v">{{ device.lastIp || "—" }}</div>
-        </div>
-        <div class="fact">
-          <div class="k">平台</div>
-          <div class="v">{{ device.lastPlatform || "—" }}</div>
-        </div>
-        <div class="fact">
-          <div class="k">配置 hash</div>
-          <div class="v mono">{{ device.configHash }}</div>
-        </div>
-        <div class="fact">
-          <div class="k">客户端</div>
-          <div class="v">
-            <template v-if="device.lastAppVersion">
-              {{ device.lastAppVersion }}
-              <span :class="appStateClass(device)">{{ appStateLabel(device) || "已同步" }}</span>
-            </template>
-            <template v-else-if="device.appVersion">
-              <span class="muted">未上报</span>
-              <span :class="appStateClass(device)">{{ appStateLabel(device) || "待更新" }}</span>
-            </template>
-            <template v-else-if="device.lastPlatform">未发布</template>
-            <template v-else>未上报平台</template>
+          <div class="facts">
+            <div class="fact">
+              <div class="k">身份</div>
+              <div class="v">{{ identityText(device.identity) }}</div>
+            </div>
+            <div class="fact">
+              <div class="k">mesh 地址</div>
+              <div class="v">{{ fixedAddress(device) }}</div>
+            </div>
+            <div class="fact">
+              <div class="k">槽位</div>
+              <div class="v mono">{{ device.id }}</div>
+            </div>
+            <div class="fact">
+              <div class="k">主机名</div>
+              <div class="v">{{ device.hostname || "—" }}</div>
+            </div>
+            <div class="fact">
+              <div class="k">分组</div>
+              <div class="v">{{ groupName }}</div>
+            </div>
+            <div class="fact">
+              <div class="k">最近 IP</div>
+              <div class="v">{{ device.lastIp || "—" }}</div>
+            </div>
+            <div class="fact">
+              <div class="k">平台</div>
+              <div class="v">{{ device.lastPlatform || "—" }}</div>
+            </div>
+            <div class="fact">
+              <div class="k">配置 hash</div>
+              <div class="v mono">{{ device.configHash }}</div>
+            </div>
+            <div class="fact">
+              <div class="k">客户端</div>
+              <div class="v">
+                <template v-if="device.lastAppVersion">
+                  {{ device.lastAppVersion }}
+                  <span :class="appStateClass(device)">{{
+                    appStateLabel(device) || "已同步"
+                  }}</span>
+                </template>
+                <template v-else-if="device.appVersion">
+                  <span class="muted">未上报</span>
+                  <span :class="appStateClass(device)">{{
+                    appStateLabel(device) || "待更新"
+                  }}</span>
+                </template>
+                <template v-else-if="device.lastPlatform">未发布</template>
+                <template v-else>未上报平台</template>
+              </div>
+            </div>
+            <div class="fact">
+              <div class="k">创建时间</div>
+              <div class="v">{{ absTime(device.createdAt) }}</div>
+            </div>
+            <div class="fact">
+              <div class="k">最后心跳</div>
+              <div class="v">{{ device.lastSeenAt ? absTime(device.lastSeenAt) : "从未连接" }}</div>
+            </div>
+            <div class="fact">
+              <div class="k">core 进程</div>
+              <div class="v">{{ coreText(device) }}</div>
+            </div>
+            <div class="fact">
+              <div class="k">mesh</div>
+              <div class="v">
+                <span :class="meshDotClass(device)" />
+                {{ meshText(device) }}
+              </div>
+            </div>
+            <div class="fact">
+              <div class="k">凭据</div>
+              <div class="v">{{ credentialText }}</div>
+            </div>
+            <div class="fact wide">
+              <div class="k">公钥</div>
+              <div class="v mono">
+                {{ device.pubkey || "—" }}
+                <button v-if="device.pubkey" class="ghost" type="button" @click="copyPubkey">
+                  复制
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="fact">
-          <div class="k">创建时间</div>
-          <div class="v">{{ absTime(device.createdAt) }}</div>
-        </div>
-        <div class="fact">
-          <div class="k">最后心跳</div>
-          <div class="v">{{ device.lastSeenAt ? absTime(device.lastSeenAt) : "从未连接" }}</div>
-        </div>
-        <div class="fact">
-          <div class="k">core 进程</div>
-          <div class="v">{{ coreText(device) }}</div>
-        </div>
-        <div class="fact">
-          <div class="k">mesh</div>
-          <div class="v">
-            <span :class="meshDotClass(device)" />
-            {{ meshText(device) }}
-          </div>
-        </div>
-        <div class="fact">
-          <div class="k">凭据</div>
-          <div class="v">{{ credentialText }}</div>
-        </div>
-        <div class="fact wide">
-          <div class="k">公钥</div>
-          <div class="v mono">
-            {{ device.pubkey || "—" }}
-            <button v-if="device.pubkey" class="ghost" type="button" @click="copyPubkey">复制</button>
-          </div>
-        </div>
-      </div>
         </div>
       </section>
 
@@ -347,64 +369,76 @@ async function remove() {
       <section class="section">
         <header>操作</header>
         <div class="section-body">
-        <div class="op-grid">
-          <div class="op">
-            <button type="button" @click="editing = true">查看与编辑配置</button>
-            <p class="hint">
-              <span :class="configStateClass(device.configState)">{{ configStateText(device.configState) }}</span>
-              · 保存后设备在下一次心跳拉取新配置
-            </p>
+          <div class="op-grid">
+            <div class="op">
+              <button type="button" @click="editing = true">查看与编辑配置</button>
+              <p class="hint">
+                <span :class="configStateClass(device.configState)">{{
+                  configStateText(device.configState)
+                }}</span>
+                · 保存后设备在下一次心跳拉取新配置
+              </p>
+            </div>
+            <div class="op">
+              <button
+                type="button"
+                :disabled="rotateDisabled || rotating"
+                @click="confirm = 'rotate'"
+              >
+                轮换凭据
+              </button>
+              <p class="hint">{{ rotateHint }}</p>
+            </div>
+            <div class="op">
+              <button type="button" :disabled="rebindBusy" @click="rebindOpen = !rebindOpen">
+                更换设备公钥
+              </button>
+              <p class="hint">机器重装或私钥丢失后，把新客户端的公钥填进来；旧钥匙立即失效。</p>
+            </div>
           </div>
-          <div class="op">
-            <button type="button" :disabled="rotateDisabled || rotating" @click="confirm = 'rotate'">轮换凭据</button>
-            <p class="hint">{{ rotateHint }}</p>
+          <div v-if="rebindOpen" class="key-box">
+            <div class="key-label">新公钥（新客户端设置页上的「本机公钥」）</div>
+            <div class="key-row">
+              <input
+                v-model="rebindKeyValue"
+                type="text"
+                placeholder="44 字符 base64"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="button" :disabled="rebindBusy" @click="rebindKey">
+                {{ rebindBusy ? "提交中…" : "确认更换" }}
+              </button>
+            </div>
           </div>
-          <div class="op">
-            <button type="button" :disabled="rebindBusy" @click="rebindOpen = !rebindOpen">更换设备公钥</button>
-            <p class="hint">机器重装或私钥丢失后，把新客户端的公钥填进来；旧钥匙立即失效。</p>
-          </div>
-        </div>
-        <div v-if="rebindOpen" class="key-box">
-          <div class="key-label">新公钥（新客户端设置页上的「本机公钥」）</div>
-          <div class="key-row">
-            <input
-              v-model="rebindKeyValue"
-              type="text"
-              placeholder="44 字符 base64"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <button type="button" :disabled="rebindBusy" @click="rebindKey">
-              {{ rebindBusy ? "提交中…" : "确认更换" }}
-            </button>
-          </div>
-        </div>
         </div>
       </section>
 
       <section class="section">
         <header>更新</header>
         <div class="section-body">
-        <div class="field">
-          <label class="field-label" for="device-auto-update">自动更新</label>
-          <select
-            id="device-auto-update"
-            :value="autoUpdateValue"
-            :disabled="savingAutoUpdate"
-            @change="changeAutoUpdate"
-          >
-            <option value="follow">跟随发布包</option>
-            <option value="auto">总是自动安装</option>
-            <option value="manual">总是手动确认</option>
-          </select>
-          <p class="hint">{{ autoUpdateHint }}</p>
-        </div>
+          <div class="field">
+            <label class="field-label" for="device-auto-update">自动更新</label>
+            <select
+              id="device-auto-update"
+              :value="autoUpdateValue"
+              :disabled="savingAutoUpdate"
+              @change="changeAutoUpdate"
+            >
+              <option value="follow">跟随发布包</option>
+              <option value="auto">总是自动安装</option>
+              <option value="manual">总是手动确认</option>
+            </select>
+            <p class="hint">{{ autoUpdateHint }}</p>
+          </div>
         </div>
       </section>
 
       <div class="danger-zone">
         <button class="danger" type="button" @click="confirm = 'delete'">撤销设备</button>
-        <p class="hint">删除记录并撤销该设备的全部凭据；设备之后的签名请求会被拒绝，此操作不可撤销。</p>
+        <p class="hint">
+          删除记录并撤销该设备的全部凭据；设备之后的签名请求会被拒绝，此操作不可撤销。
+        </p>
       </div>
     </template>
 
@@ -435,9 +469,13 @@ async function remove() {
         <li>设备拿到新凭据后会重启 core，mesh 网络中断几秒。</li>
         <li>设备确认用上新凭据之后，旧凭据才失效——不是点击后立刻失效。</li>
       </ul>
-      <div v-if="device.status !== 'online'" class="callout">设备当前离线，凭据会在它恢复心跳后下发。</div>
+      <div v-if="device.status !== 'online'" class="callout">
+        设备当前离线，凭据会在它恢复心跳后下发。
+      </div>
       <div v-if="device.credential" class="callout">
-        最近签发：{{ absTime(device.credential.issuedAt) }}（{{ relTime(device.credential.issuedAt, nowSec) }}）
+        最近签发：{{ absTime(device.credential.issuedAt) }}（{{
+          relTime(device.credential.issuedAt, nowSec)
+        }}）
       </div>
       <div v-if="actionError" class="err">{{ actionError }}</div>
     </ConfirmDialog>

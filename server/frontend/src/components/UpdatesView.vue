@@ -245,130 +245,159 @@ async function clearPlatform(platform: string) {
     <button class="ghost" type="button" @click="emit('refresh')">重试</button>
   </div>
   <div class="updates-grid">
-      <section v-for="platform in platforms" :key="platform" class="section">
-        <header>
-          <span class="platform-name">{{ platform }}</span>
-          <span class="end">{{ releaseOf(platform) ? "已发布" : "尚未发布" }}</span>
-        </header>
+    <section v-for="platform in platforms" :key="platform" class="section">
+      <header>
+        <span class="platform-name">{{ platform }}</span>
+        <span class="end">{{ releaseOf(platform) ? "已发布" : "尚未发布" }}</span>
+      </header>
 
-        <div class="slot">
-          <div class="slot-head">
-            <span class="slot-title">启动器</span>
-            <span class="slot-state" :title="launcherLine(platform)">{{ launcherLine(platform) }}</span>
+      <div class="slot">
+        <div class="slot-head">
+          <span class="slot-title">启动器</span>
+          <span class="slot-state" :title="launcherLine(platform)">{{
+            launcherLine(platform)
+          }}</span>
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label :for="platform + '-launcher-url'">下载地址</label>
+            <input
+              :id="platform + '-launcher-url'"
+              v-model="drafts[platform]!.launcher.url"
+              type="text"
+              placeholder="https://…/mesh.exe"
+              autocomplete="off"
+            />
+            <span class="hint">版本号不在这里填：服务端从启动器二进制里的版本标记读出。</span>
           </div>
-          <div class="form-grid">
-            <div class="field full">
-              <label :for="platform + '-launcher-url'">下载地址</label>
-              <input
-                :id="platform + '-launcher-url'"
-                v-model="drafts[platform]!.launcher.url"
-                type="text"
-                placeholder="https://…/mesh.exe"
-                autocomplete="off"
-              />
-              <span class="hint">版本号不在这里填：服务端从启动器二进制里的版本标记读出。</span>
-            </div>
-            <div class="field full">
-              <label :for="platform + '-launcher-signature'">发布签名</label>
-              <input
-                :id="platform + '-launcher-signature'"
-                v-model="drafts[platform]!.launcher.signature"
-                type="text"
-                maxlength="128"
-                placeholder="128 位十六进制"
-                autocomplete="off"
-                spellcheck="false"
-              />
-              <span class="hint">覆盖槽位、平台、版本与摘要；用 server/tools/signpkg 签出，服务端会重新下载同一份文件再对一遍。</span>
-            </div>
-          </div>
-          <div v-if="drafts[platform]!.launcher.hint" class="hint">{{ drafts[platform]!.launcher.hint }}</div>
-          <div v-if="drafts[platform]!.launcher.error" class="err">{{ drafts[platform]!.launcher.error }}</div>
-          <div class="actions">
-            <button class="primary" type="button" :disabled="drafts[platform]!.launcher.busy" @click="saveLauncher(platform)">
-              {{ drafts[platform]!.launcher.busy ? "解析中…" : "保存" }}
-            </button>
-            <button
-              v-if="releaseOf(platform)?.launcherVersion"
-              class="danger"
-              type="button"
-              :disabled="drafts[platform]!.launcher.busy"
-              @click="clearLauncher(platform)"
+          <div class="field full">
+            <label :for="platform + '-launcher-signature'">发布签名</label>
+            <input
+              :id="platform + '-launcher-signature'"
+              v-model="drafts[platform]!.launcher.signature"
+              type="text"
+              maxlength="128"
+              placeholder="128 位十六进制"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <span class="hint"
+              >覆盖槽位、平台、版本与摘要；用 server/tools/signpkg
+              签出，服务端会重新下载同一份文件再对一遍。</span
             >
-              清除启动器
-            </button>
           </div>
         </div>
+        <div v-if="drafts[platform]!.launcher.hint" class="hint">
+          {{ drafts[platform]!.launcher.hint }}
+        </div>
+        <div v-if="drafts[platform]!.launcher.error" class="err">
+          {{ drafts[platform]!.launcher.error }}
+        </div>
+        <div class="actions">
+          <button
+            class="primary"
+            type="button"
+            :disabled="drafts[platform]!.launcher.busy"
+            @click="saveLauncher(platform)"
+          >
+            {{ drafts[platform]!.launcher.busy ? "解析中…" : "保存" }}
+          </button>
+          <button
+            v-if="releaseOf(platform)?.launcherVersion"
+            class="danger"
+            type="button"
+            :disabled="drafts[platform]!.launcher.busy"
+            @click="clearLauncher(platform)"
+          >
+            清除启动器
+          </button>
+        </div>
+      </div>
 
-        <div class="slot">
-          <div class="slot-head">
-            <span class="slot-title">客户端包</span>
-            <span class="slot-state" :title="clientLine(platform)">{{ clientLine(platform) }}</span>
-          </div>
-          <div class="form-grid">
-            <div class="field full">
-              <label :for="platform + '-url'">下载地址</label>
-              <input
-                :id="platform + '-url'"
-                v-model="drafts[platform]!.client.url"
-                type="text"
-                placeholder="https://…/mesh-client.tar.zst"
-                autocomplete="off"
-              />
-              <span class="hint">版本号不在这里填：服务端从包内 version.json 读出，发布后按它比较设备版本。</span>
-            </div>
-            <div class="field full">
-              <label :for="platform + '-app-signature'">发布签名</label>
-              <input
-                :id="platform + '-app-signature'"
-                v-model="drafts[platform]!.client.signature"
-                type="text"
-                maxlength="128"
-                placeholder="128 位十六进制"
-                autocomplete="off"
-                spellcheck="false"
-              />
-              <span class="hint">签的是包内 version.json 声明的版本与服务端算出的摘要；两项都在发布时才定，所以签名只能由发布私钥持有者事后给出（build/publish.ps1 会自动签）。</span>
-            </div>
-            <div class="field full">
-              <label :for="platform + '-notes'">说明（可选，随更新下发给客户端）</label>
-              <textarea
-                :id="platform + '-notes'"
-                v-model="drafts[platform]!.client.notes"
-                rows="2"
-                maxlength="2000"
-                spellcheck="false"
-              />
-            </div>
-            <div class="field full">
-              <label class="check" :for="platform + '-auto-update'">
-                <input
-                  :id="platform + '-auto-update'"
-                  v-model="drafts[platform]!.client.autoUpdate"
-                  type="checkbox"
-                />
-                <span>客户端收到这个版本后自动安装（不勾选则只提示，等用户手动确认）</span>
-              </label>
-            </div>
-          </div>
-          <div v-if="drafts[platform]!.client.hint" class="hint">{{ drafts[platform]!.client.hint }}</div>
-          <div v-if="drafts[platform]!.client.error" class="err">{{ drafts[platform]!.client.error }}</div>
-          <div class="actions">
-            <button class="primary" type="button" :disabled="drafts[platform]!.client.busy" @click="saveClient(platform)">
-              {{ drafts[platform]!.client.busy ? "解析中…" : "保存" }}
-            </button>
-            <button
-              v-if="releaseOf(platform)"
-              class="danger"
-              type="button"
-              title="同时清除该平台的启动器槽位"
-              :disabled="drafts[platform]!.client.busy"
-              @click="clearPlatform(platform)"
+      <div class="slot">
+        <div class="slot-head">
+          <span class="slot-title">客户端包</span>
+          <span class="slot-state" :title="clientLine(platform)">{{ clientLine(platform) }}</span>
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label :for="platform + '-url'">下载地址</label>
+            <input
+              :id="platform + '-url'"
+              v-model="drafts[platform]!.client.url"
+              type="text"
+              placeholder="https://…/mesh-client.tar.zst"
+              autocomplete="off"
+            />
+            <span class="hint"
+              >版本号不在这里填：服务端从包内 version.json 读出，发布后按它比较设备版本。</span
             >
-              清除该平台
-            </button>
+          </div>
+          <div class="field full">
+            <label :for="platform + '-app-signature'">发布签名</label>
+            <input
+              :id="platform + '-app-signature'"
+              v-model="drafts[platform]!.client.signature"
+              type="text"
+              maxlength="128"
+              placeholder="128 位十六进制"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <span class="hint"
+              >签的是包内 version.json
+              声明的版本与服务端算出的摘要；两项都在发布时才定，所以签名只能由发布私钥持有者事后给出（build/publish.ps1
+              会自动签）。</span
+            >
+          </div>
+          <div class="field full">
+            <label :for="platform + '-notes'">说明（可选，随更新下发给客户端）</label>
+            <textarea
+              :id="platform + '-notes'"
+              v-model="drafts[platform]!.client.notes"
+              rows="2"
+              maxlength="2000"
+              spellcheck="false"
+            />
+          </div>
+          <div class="field full">
+            <label class="check" :for="platform + '-auto-update'">
+              <input
+                :id="platform + '-auto-update'"
+                v-model="drafts[platform]!.client.autoUpdate"
+                type="checkbox"
+              />
+              <span>客户端收到这个版本后自动安装（不勾选则只提示，等用户手动确认）</span>
+            </label>
           </div>
         </div>
-      </section>
+        <div v-if="drafts[platform]!.client.hint" class="hint">
+          {{ drafts[platform]!.client.hint }}
+        </div>
+        <div v-if="drafts[platform]!.client.error" class="err">
+          {{ drafts[platform]!.client.error }}
+        </div>
+        <div class="actions">
+          <button
+            class="primary"
+            type="button"
+            :disabled="drafts[platform]!.client.busy"
+            @click="saveClient(platform)"
+          >
+            {{ drafts[platform]!.client.busy ? "解析中…" : "保存" }}
+          </button>
+          <button
+            v-if="releaseOf(platform)"
+            class="danger"
+            type="button"
+            title="同时清除该平台的启动器槽位"
+            :disabled="drafts[platform]!.client.busy"
+            @click="clearPlatform(platform)"
+          >
+            清除该平台
+          </button>
+        </div>
+      </div>
+    </section>
   </div>
 </template>

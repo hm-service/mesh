@@ -36,7 +36,8 @@ watch(
 // ---- 状态区 ----
 
 // 结论互斥：读取中 / 没配置 / 正在连 / 连上了 / 控制面拒绝 / 本机错误 / 连接异常。
-type Phase = "loading" | "unconfigured" | "connecting" | "online" | "rejected" | "degraded" | "error";
+type Phase =
+  "loading" | "unconfigured" | "connecting" | "online" | "rejected" | "degraded" | "error";
 
 // 控制面拒绝没有独立字段，原因落在 lastError 里（例如 401 unauthorized）。
 // 本机故障（配置读不出来、core 起不来）也写 lastError，但状态多半已经是 error；
@@ -226,7 +227,9 @@ async function onReset(): Promise<void> {
           <header>
             <i class="lamp" :class="stateLamp" />
             <span>连接</span>
-            <span v-if="meta" class="state-meta" :title="snapshot?.serverUrl || ''">{{ meta }}</span>
+            <span v-if="meta" class="state-meta" :title="snapshot?.serverUrl || ''">{{
+              meta
+            }}</span>
           </header>
           <div class="form-body">
             <p class="state-detail">{{ detail }}</p>
@@ -237,14 +240,22 @@ async function onReset(): Promise<void> {
               </div>
             </div>
             <p v-if="showError && phase === 'rejected'" class="hint">
-              401 表示控制面不认这把公钥：在控制面「新建设备」中填入它；已绑定到其它槽位时，用「换钥匙」改为这把。
+              401
+              表示控制面不认这把公钥：在控制面「新建设备」中填入它；已绑定到其它槽位时，用「换钥匙」改为这把。
             </p>
-            <p v-else-if="showError && phase === 'error'" class="hint">本机故障，与公钥无关。修复后下一轮轮询自动恢复。</p>
+            <p v-else-if="showError && phase === 'error'" class="hint">
+              本机故障，与公钥无关。修复后下一轮轮询自动恢复。
+            </p>
             <!-- 公钥与控制面地址是同一件事的两步：先在控制面登记公钥，再填地址保存。 -->
             <div class="pubkey">
               <div class="pubkey-head">
                 <span class="pubkey-label">本机公钥</span>
-                <button class="btn quiet end" type="button" :disabled="!pubkey" @click="onCopyPubkey">
+                <button
+                  class="btn quiet end"
+                  type="button"
+                  :disabled="!pubkey"
+                  @click="onCopyPubkey"
+                >
                   {{ copied ? "已复制" : "复制" }}
                 </button>
               </div>
@@ -265,12 +276,20 @@ async function onReset(): Promise<void> {
             </div>
             <div class="field">
               <label for="hostname">设备名</label>
-              <input id="hostname" v-model="form.hostname" type="text" placeholder="留空使用本机主机名" autocomplete="off" />
+              <input
+                id="hostname"
+                v-model="form.hostname"
+                type="text"
+                placeholder="留空使用本机主机名"
+                autocomplete="off"
+              />
               <span class="hint">设置本机在 Mesh 网络中的显示名称。</span>
             </div>
             <div class="form-foot">
               <span class="msg" :class="message.kind" role="status">{{ message.text }}</span>
-              <button type="submit" class="btn primary" :disabled="saving">{{ saving ? "保存中…" : "保存并连接" }}</button>
+              <button type="submit" class="btn primary" :disabled="saving">
+                {{ saving ? "保存中…" : "保存并连接" }}
+              </button>
             </div>
           </div>
         </section>
@@ -281,8 +300,14 @@ async function onReset(): Promise<void> {
         <div class="form-body">
           <template v-if="snapshot?.autostartSupported">
             <dl class="kv">
-              <div><dt>当前</dt><dd>{{ autostartState }}</dd></div>
-              <div><dt>启动器</dt><dd :title="launcherPath">{{ launcherPath || "—" }}</dd></div>
+              <div>
+                <dt>当前</dt>
+                <dd>{{ autostartState }}</dd>
+              </div>
+              <div>
+                <dt>启动器</dt>
+                <dd :title="launcherPath">{{ launcherPath || "—" }}</dd>
+              </div>
             </dl>
             <p class="hint">已写入任务计划程序，在登录时触发；应用启动时添加，手动退出时移除。</p>
           </template>
@@ -296,8 +321,14 @@ async function onReset(): Promise<void> {
         <div class="form-body">
           <p class="hint">断开连接并删除本机配置，回到初次配置状态。</p>
           <dl class="kv">
-            <div><dt>删除</dt><dd>本机配置</dd></div>
-            <div><dt>保留</dt><dd>设备密钥、日志</dd></div>
+            <div>
+              <dt>删除</dt>
+              <dd>本机配置</dd>
+            </div>
+            <div>
+              <dt>保留</dt>
+              <dd>设备密钥、日志</dd>
+            </div>
           </dl>
           <div class="form-foot">
             <span class="msg" :class="resetNote.kind">{{ resetNote.text }}</span>
@@ -311,54 +342,191 @@ async function onReset(): Promise<void> {
   </div>
 </template>
 <style scoped>
-.view{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-gutter:stable}
-.page{max-width:720px;margin:0 auto;padding:var(--s5) var(--s4) var(--s6);display:flex;flex-direction:column;gap:var(--s3)}
+.view {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--s5) var(--s4) var(--s6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
 
 /* 连接卡：卡头是「连接 + 此刻结论」，卡内是公钥、地址、设备名与保存。 */
-.state>header .lamp{margin-right:2px}
-.state.online>header .lamp{background:var(--lamp-full)}
-.state.degraded>header .lamp{background:var(--lamp-half)}
-.state.rejected>header .lamp,.state.error>header .lamp{background:var(--lamp-none)}
+.state > header .lamp {
+  margin-right: 2px;
+}
+.state.online > header .lamp {
+  background: var(--lamp-full);
+}
+.state.degraded > header .lamp {
+  background: var(--lamp-half);
+}
+.state.rejected > header .lamp,
+.state.error > header .lamp {
+  background: var(--lamp-none);
+}
 
 /* 心跳与地址是状态的补充；窗口窄时让位给标题，别把标题挤成两行。 */
-.state-meta{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:var(--fs-xs);font-weight:400;font-variant-numeric:tabular-nums}
-.state-detail{margin:0;color:var(--muted);font-size:var(--fs-sm);line-height:1.6}
+.state-meta {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.state-detail {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
 
 /* 拒绝原因原样贴出来：这是用户唯一能看到 401 的地方，不能截断。 */
-.error-box{display:block}
-.error-line{display:flex;flex-direction:column;gap:2px;min-width:0}
-.error-label{font-size:var(--fs-xs);color:var(--danger)}
-.error-text{font-family:var(--mono);font-size:var(--fs-xs);line-height:1.6;color:var(--danger);white-space:pre-wrap;word-break:break-word;user-select:all}
+.error-box {
+  display: block;
+}
+.error-line {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.error-label {
+  font-size: var(--fs-xs);
+  color: var(--danger);
+}
+.error-text {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  color: var(--danger);
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: all;
+}
 
 /* 公钥块：等宽、可整段选中；长串按字符换行，不撑破卡片。 */
-.pubkey{padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r2);background:var(--wash)}
-.pubkey-head{display:flex;align-items:center;gap:var(--s2)}
-.pubkey-label{color:var(--muted);font-size:var(--fs-xs)}
-.pubkey-head .end{margin-left:auto}
-.pubkey-value{display:block;margin-top:var(--s1);font-family:var(--mono);font-size:var(--fs-xs);line-height:1.6;color:var(--ink);word-break:break-all;user-select:all}
+.pubkey {
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--wash);
+}
+.pubkey-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.pubkey-label {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.pubkey-head .end {
+  margin-left: auto;
+}
+.pubkey-value {
+  display: block;
+  margin-top: var(--s1);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  color: var(--ink);
+  word-break: break-all;
+  user-select: all;
+}
 
-.form-body{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s3)}
-.field{display:grid;gap:5px}
-.field label{color:var(--muted);font-size:var(--fs-sm)}
-.hint{display:block;margin:0;color:var(--faint);font-size:var(--fs-xs);line-height:1.6}
+.form-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s3);
+}
+.field {
+  display: grid;
+  gap: 5px;
+}
+.field label {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.hint {
+  display: block;
+  margin: 0;
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+}
 
-input[type=text]{width:100%;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-sm);outline:none}
-input[type=text]:focus{border-color:var(--accent)}
-input::placeholder{color:var(--faint)}
+input[type="text"] {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  outline: none;
+}
+input[type="text"]:focus {
+  border-color: var(--accent);
+}
+input::placeholder {
+  color: var(--faint);
+}
 
 /* 保存属于「连接」这张卡：按钮和反馈贴在卡片底部，和下面的系统设置分开。 */
-.form-foot{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s1);padding-top:var(--s3);border-top:1px solid var(--hair)}
-.msg{min-width:0;overflow-wrap:anywhere;font-size:var(--fs-sm);color:var(--muted)}
-.msg.ok{color:var(--ok)}
-.msg.error{color:var(--danger)}
-.form-foot .btn{margin-left:auto;flex:none}
+.form-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s1);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--hair);
+}
+.msg {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.msg.ok {
+  color: var(--ok);
+}
+.msg.error {
+  color: var(--danger);
+}
+.form-foot .btn {
+  margin-left: auto;
+  flex: none;
+}
 
 /* 破坏性操作单独一片区域：红边 + 红色按钮，与「保存」拉开距离。 */
-.section.danger{border-color:rgba(180,35,24,.28)}
-.section.danger>header{color:var(--danger)}
+.section.danger {
+  border-color: rgba(180, 35, 24, 0.28);
+}
+.section.danger > header {
+  color: var(--danger);
+}
 
-@media (max-width:520px){
-  .state-meta{margin-left:0;width:100%}
-  .form-foot{flex-wrap:wrap}
+@media (max-width: 520px) {
+  .state-meta {
+    margin-left: 0;
+    width: 100%;
+  }
+  .form-foot {
+    flex-wrap: wrap;
+  }
 }
 </style>

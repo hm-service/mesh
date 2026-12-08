@@ -11,7 +11,11 @@
  * 不去猜（配置里本来就没有这一行、写成了数组或别的形式时都算读不出来）。
  */
 const FIELDS: Record<string, { label: string; example: string; literal: RegExp }> = {
-  IP: { label: "IP", example: "10.126.126.100/24", literal: /^[ \t]*ipv4[ \t]*=[ \t]*"([^"\n]*)"/m },
+  IP: {
+    label: "IP",
+    example: "10.126.126.100/24",
+    literal: /^[ \t]*ipv4[ \t]*=[ \t]*"([^"\n]*)"/m,
+  },
 };
 
 /** FIELD_KEYS 是认识的字段名：编辑裸配置时按它逐个反解。 */
@@ -95,7 +99,12 @@ export function fieldsFor(content: string, suggested: string): TemplateField[] {
     // 不认识的占位符没有表单，得在「配置文件」里手填。
     if (!meta) continue;
     // 目前只有 IP 有预填值（下一台设备建议用的地址）。
-    fields.push({ key, label: meta.label, example: meta.example, value: key === "IP" ? suggested : "" });
+    fields.push({
+      key,
+      label: meta.label,
+      example: meta.example,
+      value: key === "IP" ? suggested : "",
+    });
   }
   return fields;
 }
@@ -158,7 +167,11 @@ export function nextFreeAddress(devices: { ipv4: string }[]): string {
  * fieldWarning 返回某个字段值的提示。目前只有 IP 有：与已有设备撞车。提示不阻断
  * 提交——同一个地址在多网卡、迁移期新旧设备并存或临时排查时可能是有意为之。
  */
-export function fieldWarning(key: string, value: string, devices: { name: string; ipv4: string }[]): string {
+export function fieldWarning(
+  key: string,
+  value: string,
+  devices: { name: string; ipv4: string }[],
+): string {
   if (key !== "IP") return "";
   const host = hostAddress(value);
   if (host === "") return "";

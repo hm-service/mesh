@@ -20,7 +20,13 @@ const natType = computed(() => snapshot.value?.natTypeUdp || "—");
 const natHint = computed(() => {
   const udp = snapshot.value?.natTypeUdp || "未知";
   const tcp = snapshot.value?.natTypeTcp || "未知";
-  return "STUN 判定的 NAT 类型（UDP / TCP 分别为 " + udp + " / " + tcp + "）；Unknown 表示探测未完成或 STUN 服务器不足两个";
+  return (
+    "STUN 判定的 NAT 类型（UDP / TCP 分别为 " +
+    udp +
+    " / " +
+    tcp +
+    "）；Unknown 表示探测未完成或 STUN 服务器不足两个"
+  );
 });
 
 // ---- 身份 ----
@@ -30,8 +36,10 @@ const AUTH_TEXT: Record<string, string> = { formal: "节点私钥", credential: 
 const authMode = computed(() => snapshot.value?.authMode ?? "");
 const authText = computed(() => AUTH_TEXT[authMode.value] ?? "—");
 const authHint = computed(() => {
-  if (authMode.value === "formal") return "正式节点：配置里有 network_secret，身份是 secure_mode 的节点私钥";
-  if (authMode.value === "credential") return "凭据节点：身份是控制面签发的凭据（config/credential.json）";
+  if (authMode.value === "formal")
+    return "正式节点：配置里有 network_secret，身份是 secure_mode 的节点私钥";
+  if (authMode.value === "credential")
+    return "凭据节点：身份是控制面签发的凭据（config/credential.json）";
   return "还没有身份：未注册，或配置与凭据都还没下发";
 });
 
@@ -41,19 +49,37 @@ const credential = computed(() => {
   if (authMode.value !== "credential") return null;
   const at = snapshot.value?.credentialExpiry ?? 0;
   if (!at) {
-    return { text: "未知", full: "", warn: false, hint: "旧版本的凭据文件里没有记这一项，控制面下次签发时补上", fine: 0 };
+    return {
+      text: "未知",
+      full: "",
+      warn: false,
+      hint: "旧版本的凭据文件里没有记这一项，控制面下次签发时补上",
+      fine: 0,
+    };
   }
   const now = Date.now() / 1000;
   const left = at - now;
   if (left <= 0) {
-    return { text: "已过期", full: dateTime(at), warn: true, hint: "凭据已过期，控制面下次签发时会换新", fine: 0 };
+    return {
+      text: "已过期",
+      full: dateTime(at),
+      warn: true,
+      hint: "凭据已过期，控制面下次签发时会换新",
+      fine: 0,
+    };
   }
   // 越近越细：超过两天按天、超过两小时按小时，其余按分钟——分钟是能显示的最小粒度。
   const days = Math.floor(left / 86400);
   const hours = Math.floor(left / 3600);
   const minutes = Math.max(1, Math.floor(left / 60));
   const text = days >= 2 ? days + " 天后" : hours >= 2 ? hours + " 小时后" : minutes + " 分钟后";
-  return { text, full: dateTime(at), warn: false, hint: "控制面给出的凭据过期时刻", fine: days >= 2 ? 0 : hours >= 2 ? 1 : 2 };
+  return {
+    text,
+    full: dateTime(at),
+    warn: false,
+    hint: "控制面给出的凭据过期时刻",
+    fine: days >= 2 ? 0 : hours >= 2 ? 1 : 2,
+  };
 });
 
 const credentialExact = ref(false);
@@ -77,10 +103,25 @@ const uptime = computed(() => {
 });
 
 const coreRows = computed(() => [
-  { key: "core-version", label: "core 版本", value: snapshot.value?.coreVersion || "—", title: snapshot.value?.coreVersion || "" },
-  { key: "core-proc", label: "core 进程", value: snapshot.value?.coreRunning ? "运行中" : "未运行", title: "" },
+  {
+    key: "core-version",
+    label: "core 版本",
+    value: snapshot.value?.coreVersion || "—",
+    title: snapshot.value?.coreVersion || "",
+  },
+  {
+    key: "core-proc",
+    label: "core 进程",
+    value: snapshot.value?.coreRunning ? "运行中" : "未运行",
+    title: "",
+  },
   { key: "uptime", label: "已运行", value: uptime.value, title: "" },
-  { key: "heartbeat", label: "最近心跳", value: clockTime(snapshot.value?.lastHeartbeat ?? 0), title: "" },
+  {
+    key: "heartbeat",
+    label: "最近心跳",
+    value: clockTime(snapshot.value?.lastHeartbeat ?? 0),
+    title: "",
+  },
   { key: "cipher", label: "加密算法", value: snapshot.value?.encryption || "—", title: "" },
 ]);
 
@@ -88,9 +129,24 @@ const coreRows = computed(() => [
 const serverHost = computed(() => (snapshot.value?.serverUrl ?? "").replace(/^https?:\/\//, ""));
 const configUpdatedAt = computed(() => snapshot.value?.configUpdatedAt ?? 0);
 const configRows = computed(() => [
-  { key: "server", label: "服务端", value: serverHost.value || "—", title: snapshot.value?.serverUrl || "" },
-  { key: "hash", label: "配置 hash", value: snapshot.value?.configHash ? snapshot.value.configHash.slice(0, 12) : "—", title: snapshot.value?.configHash || "" },
-  { key: "config-at", label: "配置更新", value: dateTime(configUpdatedAt.value), title: "config/config.toml 的最后修改时间" },
+  {
+    key: "server",
+    label: "服务端",
+    value: serverHost.value || "—",
+    title: snapshot.value?.serverUrl || "",
+  },
+  {
+    key: "hash",
+    label: "配置 hash",
+    value: snapshot.value?.configHash ? snapshot.value.configHash.slice(0, 12) : "—",
+    title: snapshot.value?.configHash || "",
+  },
+  {
+    key: "config-at",
+    label: "配置更新",
+    value: dateTime(configUpdatedAt.value),
+    title: "config/config.toml 的最后修改时间",
+  },
 ]);
 
 // ---- 客户端 ----
@@ -113,10 +169,22 @@ const lastError = computed(() => lastErrorOf(snapshot.value));
         <header>网络</header>
         <div class="body">
           <dl class="kv">
-            <div><dt>网络名</dt><dd :title="networkName">{{ networkName }}</dd></div>
-            <div><dt>内网 IP</dt><dd :title="localIp">{{ localIp }}</dd></div>
-            <div><dt>公网 IP</dt><dd :title="publicHint">{{ publicIp }}</dd></div>
-            <div><dt>NAT 类型</dt><dd :title="natHint">{{ natType }}</dd></div>
+            <div>
+              <dt>网络名</dt>
+              <dd :title="networkName">{{ networkName }}</dd>
+            </div>
+            <div>
+              <dt>内网 IP</dt>
+              <dd :title="localIp">{{ localIp }}</dd>
+            </div>
+            <div>
+              <dt>公网 IP</dt>
+              <dd :title="publicHint">{{ publicIp }}</dd>
+            </div>
+            <div>
+              <dt>NAT 类型</dt>
+              <dd :title="natHint">{{ natType }}</dd>
+            </div>
           </dl>
         </div>
       </section>
@@ -125,15 +193,30 @@ const lastError = computed(() => lastErrorOf(snapshot.value));
         <header>身份</header>
         <div class="body">
           <dl class="kv">
-            <div><dt>设备名</dt><dd :title="hostname">{{ hostname }}</dd></div>
-            <div><dt>认证方式</dt><dd :title="authHint">{{ authText }}</dd></div>
+            <div>
+              <dt>设备名</dt>
+              <dd :title="hostname">{{ hostname }}</dd>
+            </div>
+            <div>
+              <dt>认证方式</dt>
+              <dd :title="authHint">{{ authText }}</dd>
+            </div>
             <div v-if="credential">
               <dt>凭证过期</dt>
               <dd
                 :class="{ warn: credential.warn, clickable: credential.full }"
-                :title="credential.full ? credential.full + '\n' + credential.hint + (credential.fine > 0 ? '\n点击切换相对 / 完整时间' : '') : credential.hint"
+                :title="
+                  credential.full
+                    ? credential.full +
+                      '\n' +
+                      credential.hint +
+                      (credential.fine > 0 ? '\n点击切换相对 / 完整时间' : '')
+                    : credential.hint
+                "
                 @click="credentialExact = !credentialExact"
-              >{{ credentialText }}</dd>
+              >
+                {{ credentialText }}
+              </dd>
             </div>
           </dl>
         </div>
@@ -178,20 +261,56 @@ const lastError = computed(() => lastErrorOf(snapshot.value));
   </div>
 </template>
 <style scoped>
-.view{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-gutter:stable}
-.page{max-width:960px;margin:0 auto;padding:var(--s5) var(--s4) var(--s6);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3);align-items:start}
+.view {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--s5) var(--s4) var(--s6);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+  align-items: start;
+}
 /* 页头横跨两列；卡片按 DOM 顺序两两成行。 */
-.page>:first-child{grid-column:1/-1}
-.page .section{margin-top:0}
-.body{padding:var(--s3)}
+.page > :first-child {
+  grid-column: 1/-1;
+}
+.page .section {
+  margin-top: 0;
+}
+.body {
+  padding: var(--s3);
+}
 
 /* 最近错误整段可读，不截断：这是用户唯一能看到原文的地方；它跨两列，出现时最醒目。 */
-.section.fault{grid-column:1/-1;border-color:rgba(180,35,24,.28)}
-.section.fault>header{color:var(--danger)}
-.err-text{margin:0;font-family:var(--mono);font-size:var(--fs-xs);line-height:1.6;color:var(--danger);white-space:pre-wrap;word-break:break-word;user-select:all}
+.section.fault {
+  grid-column: 1/-1;
+  border-color: rgba(180, 35, 24, 0.28);
+}
+.section.fault > header {
+  color: var(--danger);
+}
+.err-text {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  color: var(--danger);
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: all;
+}
 
 /* 主区不够宽时回到单列：一列 720，和设置页同一档宽度。 */
-@media (max-width:1100px){
-  .page{max-width:720px;grid-template-columns:1fr}
+@media (max-width: 1100px) {
+  .page {
+    max-width: 720px;
+    grid-template-columns: 1fr;
+  }
 }
 </style>

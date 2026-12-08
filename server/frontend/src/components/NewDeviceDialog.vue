@@ -125,9 +125,16 @@ function isDeviceKey(raw: string): boolean {
 
 <template>
   <div class="modal" @mousedown="overlay.onMousedown" @click="overlay.onClick">
-    <div class="dialog wide scrolling" role="dialog" aria-modal="true" aria-labelledby="new-device-title">
+    <div
+      class="dialog wide scrolling"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="new-device-title"
+    >
       <h2 id="new-device-title" class="dialog-title">新建设备</h2>
-      <p class="dialog-sub">配置由默认模板预填。槽位绑定客户端的设备公钥，它第一次认领之后从心跳取配置。</p>
+      <p class="dialog-sub">
+        配置由默认模板预填。槽位绑定客户端的设备公钥，它第一次认领之后从心跳取配置。
+      </p>
       <div class="dialog-body">
         <div class="field">
           <label class="field-label" for="new-device-name">设备名称</label>
@@ -173,14 +180,24 @@ function isDeviceKey(raw: string): boolean {
         </div>
         <div v-if="locked" class="key-box">
           <div class="key-label">
-            已创建<template v-if="address">，地址 <code>{{ address }}</code></template>：到那台设备的设置页点「保存并连接」，它用这把钥匙认领之后就开始工作。
+            已创建<template v-if="address"
+              >，地址 <code>{{ address }}</code></template
+            >：到那台设备的设置页点「保存并连接」，它用这把钥匙认领之后就开始工作。
           </div>
         </div>
         <div v-if="error" class="err">{{ error }}</div>
       </div>
       <div class="dialog-actions">
-        <button type="button" :disabled="busy" @click="emit('close')">{{ locked ? "关闭" : "取消" }}</button>
-        <button v-if="!locked" class="primary" type="button" :disabled="busy || !templateReady" @click="submit">
+        <button type="button" :disabled="busy" @click="emit('close')">
+          {{ locked ? "关闭" : "取消" }}
+        </button>
+        <button
+          v-if="!locked"
+          class="primary"
+          type="button"
+          :disabled="busy || !templateReady"
+          @click="submit"
+        >
           {{ busy ? "创建中…" : "创建设备" }}
         </button>
       </div>

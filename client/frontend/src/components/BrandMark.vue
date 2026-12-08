@@ -8,12 +8,35 @@ withDefaults(defineProps<{ size?: number }>(), { size: 24 });
 
 <template>
   <svg :width="size" :height="size" viewBox="0 0 24 24" aria-hidden="true" class="mark">
-    <rect :x="MARK_RECT.x" :y="MARK_RECT.y" :width="MARK_RECT.width" :height="MARK_RECT.height" :rx="MARK_RECT.rx" :fill="MARK_PLATE" />
-    <path :d="MARK_LINK" fill="none" :stroke="MARK_SPARK" stroke-width="1.55" stroke-linejoin="round" />
-    <circle v-for="node in MARK_NODES" :key="node.cx" :cx="node.cx" :cy="node.cy" :r="node.r" fill="#fff" />
+    <rect
+      :x="MARK_RECT.x"
+      :y="MARK_RECT.y"
+      :width="MARK_RECT.width"
+      :height="MARK_RECT.height"
+      :rx="MARK_RECT.rx"
+      :fill="MARK_PLATE"
+    />
+    <path
+      :d="MARK_LINK"
+      fill="none"
+      :stroke="MARK_SPARK"
+      stroke-width="1.55"
+      stroke-linejoin="round"
+    />
+    <circle
+      v-for="node in MARK_NODES"
+      :key="node.cx"
+      :cx="node.cx"
+      :cy="node.cy"
+      :r="node.r"
+      fill="#fff"
+    />
   </svg>
 </template>
 
 <style scoped>
-.mark{display:block;flex:none}
+.mark {
+  display: block;
+  flex: none;
+}
 </style>

@@ -50,7 +50,9 @@ const items = computed<NavItem[]>(() => [
         @click="emit('navigate', item.id)"
       >
         <span class="ic"><NavIcon :id="item.id" /></span>
-        <span class="tx"><b>{{ item.label }}</b></span>
+        <span class="tx"
+          ><b>{{ item.label }}</b></span
+        >
         <span v-if="item.count" class="cnt">{{ item.count }}</span>
       </button>
     </nav>
@@ -70,39 +72,161 @@ const items = computed<NavItem[]>(() => [
 
 <style scoped>
 /* 骨架与客户端侧栏同一套：品牌行、导航、底部动作，尺寸全走令牌。 */
-.rail{display:flex;flex-direction:column;min-height:0;background:var(--card);border-right:1px solid var(--line)}
-.rail-brand{flex:none;height:var(--appbar-desktop);display:flex;align-items:center;gap:var(--s2);padding:0 var(--s4)}
-.rail-brand .name{font-size:var(--fs-md);font-weight:600;letter-spacing:.01em}
-.rail-brand small{color:var(--muted);font-size:var(--fs-sm)}
+.rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--card);
+  border-right: 1px solid var(--line);
+}
+.rail-brand {
+  flex: none;
+  height: var(--appbar-desktop);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 0 var(--s4);
+}
+.rail-brand .name {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.rail-brand small {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
 
 /* 导航：一行一块，图标在浅底方块里；选中只换底色与图标色，形状不变。 */
-.rail-list{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:var(--s2) var(--s3) 0}
+.rail-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s2) var(--s3) 0;
+}
 /* 服务端有全局 button 基线（30px 高、12px 字、line-height:normal），导航项是 <button> 而不是
    客户端的 <a>，这三项必须显式写回来：不写 height:auto 会被压成 30px（32px 图标溢出行外），
    不写字号与行高则与客户端差 1px 字号和 4px 行高。 */
-.item{display:flex;align-items:center;gap:var(--s3);width:100%;height:auto;padding:var(--s2) 10px;border:0;border-radius:var(--r2);background:none;color:var(--ink-2);font-family:inherit;font-size:var(--fs);line-height:1.55;text-align:left;cursor:pointer;transition:background var(--t)}
-.item:hover{background:var(--disc)}
-.item.on{background:var(--accent-weak)}
-.ic{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:var(--r2);background:var(--disc);color:var(--muted)}
-.item.on .ic{background:var(--card);color:var(--accent)}
-.tx{min-width:0;flex:1}
-.tx b{display:block;font-size:var(--fs);font-weight:600;color:var(--ink)}
-.cnt{flex:none;color:var(--faint);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
-.item.on .cnt{color:var(--accent)}
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  height: auto;
+  padding: var(--s2) 10px;
+  border: 0;
+  border-radius: var(--r2);
+  background: none;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: var(--fs);
+  line-height: 1.55;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--t);
+}
+.item:hover {
+  background: var(--disc);
+}
+.item.on {
+  background: var(--accent-weak);
+}
+.ic {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r2);
+  background: var(--disc);
+  color: var(--muted);
+}
+.item.on .ic {
+  background: var(--card);
+  color: var(--accent);
+}
+.tx {
+  min-width: 0;
+  flex: 1;
+}
+.tx b {
+  display: block;
+  font-size: var(--fs);
+  font-weight: 600;
+  color: var(--ink);
+}
+.cnt {
+  flex: none;
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+.item.on .cnt {
+  color: var(--accent);
+}
 
-.foot{flex:none;margin-top:auto;padding:var(--s3) var(--s3) var(--s4);border-top:1px solid var(--hair);display:flex;flex-direction:column;gap:var(--s2)}
-.foot .btn{width:100%}
-.foot svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.meta{color:var(--faint);font-size:var(--fs-xs);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foot {
+  flex: none;
+  margin-top: auto;
+  padding: var(--s3) var(--s3) var(--s4);
+  border-top: 1px solid var(--hair);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.foot .btn {
+  width: 100%;
+}
+.foot svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.meta {
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* 窄屏降级：侧栏收成图标条。文字标签让位，动作留图标，形状不变。 */
-@media (max-width:880px){
-  .rail-brand{justify-content:center;padding:0}
-  .rail-brand .name, .rail-brand small{display:none}
-  .rail-list{padding:var(--s2) var(--s2) 0}
-  .item{justify-content:center;padding:var(--s2) 0;gap:0}
-  .tx, .cnt{display:none}
-  .foot{padding:var(--s3) var(--s2)}
-  .lbl, .meta{display:none}
+@media (max-width: 880px) {
+  .rail-brand {
+    justify-content: center;
+    padding: 0;
+  }
+  .rail-brand .name,
+  .rail-brand small {
+    display: none;
+  }
+  .rail-list {
+    padding: var(--s2) var(--s2) 0;
+  }
+  .item {
+    justify-content: center;
+    padding: var(--s2) 0;
+    gap: 0;
+  }
+  .tx,
+  .cnt {
+    display: none;
+  }
+  .foot {
+    padding: var(--s3) var(--s2);
+  }
+  .lbl,
+  .meta {
+    display: none;
+  }
 }
 </style>

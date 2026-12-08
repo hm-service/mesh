@@ -55,7 +55,11 @@ export function overallState(control: boolean | undefined, vpn: boolean | undefi
  */
 export type FaultState = "unconfigured" | "error" | "degraded" | "";
 
-export function faultOf(status: string | undefined, control: boolean | undefined, vpn: boolean | undefined): FaultState {
+export function faultOf(
+  status: string | undefined,
+  control: boolean | undefined,
+  vpn: boolean | undefined,
+): FaultState {
   if (control === true || vpn === true) return "";
   if (status === "unconfigured") return "unconfigured";
   if (status === "error") return "error";
@@ -300,12 +304,7 @@ function compareByKey(a: NodeRow, b: NodeRow, key: Exclude<NodeSortKey, "latency
 }
 
 /** 按列比较两行；延迟未知的行永远排最后，正序倒序都一样。 */
-function compareNodes(
-  a: NodeRow,
-  b: NodeRow,
-  key: NodeSortKey,
-  direction: SortDirection,
-): number {
+function compareNodes(a: NodeRow, b: NodeRow, key: NodeSortKey, direction: SortDirection): number {
   if (key === "latency") {
     const left = knownLatency(a.latencyMs);
     const right = knownLatency(b.latencyMs);
@@ -323,10 +322,6 @@ function compareNodes(
  * 排序后的副本。同值行保持 core 给的相对顺序（sort 是稳定排序），
  * 所以每秒轮询换掉行对象也不会让表格无谓地抖动。
  */
-export function sortNodes(
-  nodes: NodeRow[],
-  key: NodeSortKey,
-  direction: SortDirection,
-): NodeRow[] {
+export function sortNodes(nodes: NodeRow[], key: NodeSortKey, direction: SortDirection): NodeRow[] {
   return [...nodes].sort((a, b) => compareNodes(a, b, key, direction));
 }

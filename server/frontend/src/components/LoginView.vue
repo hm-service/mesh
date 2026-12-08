@@ -25,7 +25,9 @@ function onSubmit() {
       <label for="token">访问令牌</label>
       <input id="token" v-model="token" type="password" autocomplete="off" required />
       <div v-if="error" class="err">{{ error }}</div>
-      <button class="primary" type="submit" :disabled="busy">{{ busy ? "登录中…" : "登录" }}</button>
+      <button class="primary" type="submit" :disabled="busy">
+        {{ busy ? "登录中…" : "登录" }}
+      </button>
     </form>
   </main>
 </template>

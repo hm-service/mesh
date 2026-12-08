@@ -248,8 +248,16 @@ export const api = {
   getDevice(id: string): Promise<DeviceDetail> {
     return jsonRequest<DeviceDetail>("GET", "/api/admin/devices/" + encodeURIComponent(id));
   },
-  createDevice(name: string, configToml: string, pubkey: string): Promise<{ id: string; ipv4?: string }> {
-    return jsonRequest<{ id: string; ipv4?: string }>("POST", "/api/admin/devices", { name, configToml, pubkey });
+  createDevice(
+    name: string,
+    configToml: string,
+    pubkey: string,
+  ): Promise<{ id: string; ipv4?: string }> {
+    return jsonRequest<{ id: string; ipv4?: string }>("POST", "/api/admin/devices", {
+      name,
+      configToml,
+      pubkey,
+    });
   },
   /**
    * autoUpdate 是三态覆盖，undefined 表示这次请求不带它（不改这一列）：
@@ -263,7 +271,11 @@ export const api = {
   ): Promise<{ configHash: string }> {
     const body: Record<string, unknown> = { name, configToml: configToml };
     if (autoUpdate !== undefined) body.autoUpdate = autoUpdate;
-    return jsonRequest<{ configHash: string }>("PUT", "/api/admin/devices/" + encodeURIComponent(id), body);
+    return jsonRequest<{ configHash: string }>(
+      "PUT",
+      "/api/admin/devices/" + encodeURIComponent(id),
+      body,
+    );
   },
   deleteDevice(id: string): Promise<void> {
     return jsonRequest<void>("DELETE", "/api/admin/devices/" + encodeURIComponent(id));
@@ -273,14 +285,19 @@ export const api = {
    * 新客户端连接——用于机器重装、私钥文件丢失。
    */
   rebindKey(id: string, pubkey: string): Promise<void> {
-    return jsonRequest<void>("POST", "/api/admin/devices/" + encodeURIComponent(id) + "/pubkey", { pubkey });
+    return jsonRequest<void>("POST", "/api/admin/devices/" + encodeURIComponent(id) + "/pubkey", {
+      pubkey,
+    });
   },
   /**
    * 轮换凭据：服务端签发一张并把 id 记在设备名下，私钥只回给这一次请求。
    * 控制台不保存也不显示它，所以这里把响应丢掉。
    */
   async rotateCredential(id: string): Promise<void> {
-    await jsonRequest<unknown>("POST", "/api/admin/devices/" + encodeURIComponent(id) + "/credential");
+    await jsonRequest<unknown>(
+      "POST",
+      "/api/admin/devices/" + encodeURIComponent(id) + "/credential",
+    );
   },
   saveLayout(devices: DevicePlacement[]): Promise<void> {
     return jsonRequest<void>("PUT", "/api/admin/layout", { devices });

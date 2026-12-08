@@ -43,7 +43,11 @@ const merged = computed<Row[]>(() => {
   for (const line of logs.value) {
     const source = sourceOf(line.source);
     const last = out[out.length - 1];
-    if (last && last.source === source && (line.text.startsWith(" ") || /^[)\]}]$/.test(line.text))) {
+    if (
+      last &&
+      last.source === source &&
+      (line.text.startsWith(" ") || /^[)\]}]$/.test(line.text))
+    ) {
       last.text += "\n" + line.text;
       continue;
     }
@@ -145,19 +149,35 @@ onUnmounted(() => window.clearInterval(timer));
           {{ item.label }}<span class="n">{{ counts[item.id] }}</span>
         </button>
       </div>
-      <input v-model="query" class="q" type="search" placeholder="过滤日志内容" autocomplete="off" spellcheck="false" />
+      <input
+        v-model="query"
+        class="q"
+        type="search"
+        placeholder="过滤日志内容"
+        autocomplete="off"
+        spellcheck="false"
+      />
       <span class="grow" />
       <button class="btn" type="button" :disabled="refreshing" @click="reload">刷新</button>
       <button class="btn follow" type="button" :class="{ on: following }" @click="pinBottom">
-        <i class="lamp" :class="following ? 'full' : 'none'" />{{ following ? "跟随中" : "回到最新" }}
+        <i class="lamp" :class="following ? 'full' : 'none'" />{{
+          following ? "跟随中" : "回到最新"
+        }}
       </button>
     </div>
 
     <div ref="box" class="logbox" @scroll="onScroll">
-      <div v-for="(row, index) in shown" :key="index" class="lrow" :class="[row.source, level(row.text)]">
+      <div
+        v-for="(row, index) in shown"
+        :key="index"
+        class="lrow"
+        :class="[row.source, level(row.text)]"
+      >
         <span class="lts">{{ row.time }}</span>
         <span class="lsrc">[{{ row.source }}]</span>
-        <span class="ltx">{{ row.text }}<span v-if="row.count > 1" class="lrep">×{{ row.count }}</span></span>
+        <span class="ltx"
+          >{{ row.text }}<span v-if="row.count > 1" class="lrep">×{{ row.count }}</span></span
+        >
       </div>
       <div v-if="!shown.length" class="empty">
         <strong>{{ logs.length ? "没有匹配的日志" : "暂无日志" }}</strong>
@@ -182,33 +202,124 @@ onUnmounted(() => window.clearInterval(timer));
 </template>
 
 <style scoped>
-.view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:var(--card)}
-.grow{flex:1;min-width:0}
+.view {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--card);
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
 
 /* 工具条只放三件事：来源分段、内容过滤、是否跟随。 */
-.bar{flex:none;display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-bottom:1px solid var(--line)}
-.q{max-width:320px;flex:1 1 auto;height:30px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-sm);outline:none}
-.q:focus{border-color:var(--accent)}
-.q::placeholder{color:var(--faint)}
-.follow .lamp{width:6px;height:6px}
-.follow.on{border-color:rgba(22,128,60,.35);color:var(--ok)}
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-bottom: 1px solid var(--line);
+}
+.q {
+  max-width: 320px;
+  flex: 1 1 auto;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  outline: none;
+}
+.q:focus {
+  border-color: var(--accent);
+}
+.q::placeholder {
+  color: var(--faint);
+}
+.follow .lamp {
+  width: 6px;
+  height: 6px;
+}
+.follow.on {
+  border-color: rgba(22, 128, 60, 0.35);
+  color: var(--ok);
+}
 
 /* 日志是唯一用等宽字体的地方：字符网格本身就是信息。左边缘那条 2px 的线
    只在告警行出现，正常行留透明占位，免得两种行宽度不一致。 */
-.logbox{flex:1 1 auto;min-height:0;overflow-y:auto;padding:var(--s2) 0;font:var(--fs-sm)/1.65 var(--mono);color:var(--ink-2);scrollbar-gutter:stable}
-.lrow{display:grid;grid-template-columns:58px 46px minmax(0,1fr);gap:var(--s2);align-items:baseline;padding:2px var(--s4);border-left:2px solid transparent}
-.lrow:hover{background:var(--wash)}
-.lrow.lv-warn{background:var(--warn-weak);border-left-color:var(--lamp-half)}
-.lrow.lv-error{background:var(--danger-weak);border-left-color:var(--danger)}
+.logbox {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--s2) 0;
+  font: var(--fs-sm)/1.65 var(--mono);
+  color: var(--ink-2);
+  scrollbar-gutter: stable;
+}
+.lrow {
+  display: grid;
+  grid-template-columns: 58px 46px minmax(0, 1fr);
+  gap: var(--s2);
+  align-items: baseline;
+  padding: 2px var(--s4);
+  border-left: 2px solid transparent;
+}
+.lrow:hover {
+  background: var(--wash);
+}
+.lrow.lv-warn {
+  background: var(--warn-weak);
+  border-left-color: var(--lamp-half);
+}
+.lrow.lv-error {
+  background: var(--danger-weak);
+  border-left-color: var(--danger);
+}
 /* ERROR 行正文也取红色：只靠两种 8% 底纹，红与橙在浅底上几乎分不出来。 */
-.lrow.lv-error .ltx{color:var(--danger)}
-.lts{color:var(--faint)}
-.lsrc{font-size:var(--fs-xs);color:var(--accent)}
-.lrow.core .lsrc{color:var(--faint)}
-.ltx{white-space:pre-wrap;word-break:break-all}
+.lrow.lv-error .ltx {
+  color: var(--danger);
+}
+.lts {
+  color: var(--faint);
+}
+.lsrc {
+  font-size: var(--fs-xs);
+  color: var(--accent);
+}
+.lrow.core .lsrc {
+  color: var(--faint);
+}
+.ltx {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
 /* 后端把相邻的相同行合并过并给出条数；不显示这个数，重复日志看起来就像丢了。 */
-.lrep{margin-left:var(--s2);color:var(--faint);font-size:var(--fs-xs)}
+.lrep {
+  margin-left: var(--s2);
+  color: var(--faint);
+  font-size: var(--fs-xs);
+}
 
-.foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px var(--s4);border-top:1px solid var(--line);background:var(--wash);font-size:var(--fs-xs);color:var(--muted)}
-.foot .dim{color:var(--faint)}
+.foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 7px var(--s4);
+  border-top: 1px solid var(--line);
+  background: var(--wash);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.foot .dim {
+  color: var(--faint);
+}
 </style>
