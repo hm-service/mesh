@@ -225,7 +225,7 @@ func TestDeviceGateDoesNotStarveAdmin(t *testing.T) {
 	env := testenv.New(t, testenv.WithAPIConcurrency(1))
 
 	body, writer := io.Pipe()
-	defer writer.Close()
+	defer func() { _ = writer.Close() }()
 	req, err := http.NewRequest(http.MethodPost, env.Server.URL+"/api/v1/heartbeat", body)
 	if err != nil {
 		t.Fatalf("build heartbeat request: %v", err)
@@ -237,7 +237,7 @@ func TestDeviceGateDoesNotStarveAdmin(t *testing.T) {
 		res, err := env.Client.Do(req)
 		if err == nil {
 			_, _ = io.Copy(io.Discard, res.Body)
-			res.Body.Close()
+			_ = res.Body.Close()
 		}
 	}()
 	// Give the handler time to take its gate slot and block in ReadBody.
@@ -248,7 +248,7 @@ func TestDeviceGateDoesNotStarveAdmin(t *testing.T) {
 		t.Fatalf("GET /api/admin/devices while a device request is stuck = %d: %s", res.StatusCode, data)
 	}
 
-	writer.Close()
+	_ = writer.Close()
 	select {
 	case <-sent:
 	case <-time.After(5 * time.Second):
@@ -306,7 +306,7 @@ func TestMethodNotAllowedAndNotFound(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET /: %v", err)
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusFound || res.Header.Get("Location") != "/admin" {
 		t.Fatalf("GET / = %d -> %q, want 302 /admin", res.StatusCode, res.Header.Get("Location"))
 	}
@@ -405,7 +405,7 @@ func TestConsoleEntryIsNotCachedAndMissingAssetsAreNotFound(t *testing.T) {
 			t.Fatalf("GET %s: %v", tc.path, err)
 		}
 		_, _ = io.Copy(io.Discard, res.Body)
-		res.Body.Close()
+		_ = res.Body.Close()
 		if res.StatusCode != tc.status {
 			t.Fatalf("GET %s = %d, want %d", tc.path, res.StatusCode, tc.status)
 		}

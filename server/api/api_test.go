@@ -425,7 +425,7 @@ func TestAuthRequiresCorrectToken(t *testing.T) {
 	if err != nil {
 		t.Fatalf("anonymous GET /api/admin/devices: %v", err)
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("anonymous GET /api/admin/devices = %d, want 401", res.StatusCode)
 	}
@@ -915,7 +915,7 @@ func fetchURL(t *testing.T, rawURL string) []byte {
 	if err != nil {
 		t.Fatalf("fetch %s: %v", rawURL, err)
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
 		t.Fatalf("read %s: %v", rawURL, err)
@@ -1351,7 +1351,7 @@ func TestReleaseRoundTrip(t *testing.T) {
 		t.Fatalf("save response = %+v, want sha256 %s", saved, wantPkg)
 	}
 
-	res, data = env.Do("GET", "/api/admin/releases", nil)
+	_, data = env.Do("GET", "/api/admin/releases", nil)
 	var read releasesResponse
 	if err := json.Unmarshal(data, &read); err != nil {
 		t.Fatalf("decode releases: %v", err)
@@ -2330,7 +2330,7 @@ func TestDeviceConfigIsStoredVerbatim(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("update = %d: %s, want 200", res.StatusCode, data)
 	}
-	res, data = env.Do("GET", "/api/admin/devices/"+id, nil)
+	_, data = env.Do("GET", "/api/admin/devices/"+id, nil)
 	var device deviceDetail
 	if err := json.Unmarshal(data, &device); err != nil {
 		t.Fatalf("decode device: %v", err)

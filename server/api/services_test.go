@@ -189,7 +189,7 @@ func TestHeartbeatServices(t *testing.T) {
 	if res, data := env.Do("PUT", "/api/admin/services", servicesExampleBody()); res.StatusCode != http.StatusOK {
 		t.Fatalf("PUT services = %d (%s)", res.StatusCode, data)
 	}
-	res, data = heartbeatWithServices(t, env, dev, &nonces, dev.configHash, "", "")
+	_, data = heartbeatWithServices(t, env, dev, &nonces, dev.configHash, "", "")
 	got := decode(data)
 	if got.Update == nil || got.Update.Services == nil {
 		t.Fatalf("heartbeat = %s, want update.services", data)
@@ -200,7 +200,7 @@ func TestHeartbeatServices(t *testing.T) {
 	}
 
 	// 报上同一份 hash：客户端已经持有，这一轮不再重发。
-	res, data = heartbeatWithServices(t, env, dev, &nonces, dev.configHash, "", list.Hash)
+	_, data = heartbeatWithServices(t, env, dev, &nonces, dev.configHash, "", list.Hash)
 	if got := decode(data); got.Update != nil {
 		t.Fatalf("heartbeat with the current hash = %s, want no update", data)
 	}
@@ -209,7 +209,7 @@ func TestHeartbeatServices(t *testing.T) {
 	if res, data := env.Do("PUT", "/api/admin/services", map[string]any{"groups": []map[string]any{}}); res.StatusCode != http.StatusOK {
 		t.Fatalf("clear services = %d (%s)", res.StatusCode, data)
 	}
-	res, data = heartbeatWithServices(t, env, dev, &nonces, dev.configHash, "", list.Hash)
+	_, data = heartbeatWithServices(t, env, dev, &nonces, dev.configHash, "", list.Hash)
 	got = decode(data)
 	if got.Update == nil || got.Update.Services == nil {
 		t.Fatalf("heartbeat after clearing = %s, want update.services", data)

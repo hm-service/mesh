@@ -41,7 +41,7 @@ func runScript(t *testing.T, path, script string) error {
 	if err != nil {
 		t.Fatalf("open %s: %v", path, err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	conn.SetMaxOpenConns(1)
 	for _, statement := range splitScript(t, script) {
 		if _, err := conn.Exec(statement); err != nil {
@@ -88,12 +88,12 @@ func structureOf(t *testing.T, path string) string {
 	if err != nil {
 		t.Fatalf("open %s: %v", path, err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	rows, err := conn.Query("SELECT type, name, coalesce(sql, '') FROM sqlite_master ORDER BY type, name")
 	if err != nil {
 		t.Fatalf("read sqlite_master: %v", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out strings.Builder
 	for rows.Next() {
 		var kind, name, ddl string
@@ -284,11 +284,11 @@ func TestOpenRejectsAnIndexThatLostItsConstraint(t *testing.T) {
 		t.Fatalf("reopen the file: %v", err)
 	}
 	if _, err := conn.Exec("DROP INDEX device_pubkey"); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		t.Fatalf("drop the declared index: %v", err)
 	}
 	if _, err := conn.Exec("CREATE INDEX device_pubkey ON device (pubkey)"); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		t.Fatalf("recreate the index without its constraint: %v", err)
 	}
 	if err := conn.Close(); err != nil {
@@ -321,7 +321,7 @@ func TestOpenRejectsAnExtraUniqueIndex(t *testing.T) {
 			t.Fatalf("reopen the file: %v", err)
 		}
 		if _, err := conn.Exec(statement); err != nil {
-			conn.Close()
+			_ = conn.Close()
 			t.Fatalf("apply %q: %v", statement, err)
 		}
 		if err := conn.Close(); err != nil {
@@ -413,7 +413,7 @@ func TestOpenDoesNotCreateMissingObjects(t *testing.T) {
 			if err != nil {
 				t.Fatalf("reopen the file: %v", err)
 			}
-			defer conn.Close()
+			defer func() { _ = conn.Close() }()
 			var count int
 			if err := conn.QueryRow("SELECT count(*) FROM sqlite_master WHERE name = ?", tc.object).Scan(&count); err != nil {
 				t.Fatalf("read sqlite_master: %v", err)
@@ -448,14 +448,14 @@ func TestRebuildSQLRewritesTheDeclaration(t *testing.T) {
 		VALUES (7, 'd_7', 'laptop', 'laptop-host', 'pk-7', 'cfg', 'hash', 100,
 		        200, '10.0.0.7', 'reported', '2026.11.30-1', 'windows/amd64',
 		        '{"os":"windows"}', 0, 3, 1)`); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		t.Fatalf("insert the old device row: %v", err)
 	}
 	if _, err := conn.Exec(`INSERT INTO release
 		(id, platform, slot, version, url, sha256, signature, notes, auto_update)
 		VALUES (2, 'windows/amd64', 'client', '2026.11.30-1', 'https://example/mesh',
 		        'abc', 'sig-2', 'release notes', 1)`); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		t.Fatalf("insert the old release row: %v", err)
 	}
 	if err := conn.Close(); err != nil {
@@ -474,7 +474,7 @@ func TestRebuildSQLRewritesTheDeclaration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open() after the rebuild: %v", err)
 	}
-	defer database.Close()
+	defer func() { _ = database.Close() }()
 	var (
 		name, runtime string
 		autoUpdate    int
@@ -509,7 +509,7 @@ func TestRebuildScriptKeepsTheFileWhenARowIsRefused(t *testing.T) {
 		t.Fatalf("open the aged file: %v", err)
 	}
 	if _, err := conn.Exec("INSERT INTO device (id, public_id, pubkey, created_at) VALUES (3, 'd_3', '', 100)"); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		t.Fatalf("insert the row the new declaration refuses: %v", err)
 	}
 	if err := conn.Close(); err != nil {
@@ -531,7 +531,7 @@ func TestRebuildScriptKeepsTheFileWhenARowIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reopen the file: %v", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	var count int
 	if err := conn.QueryRow("SELECT count(*) FROM device WHERE id = 3 AND pubkey = ''").Scan(&count); err != nil {
 		t.Fatalf("read the refused row: %v", err)
@@ -582,7 +582,7 @@ func TestRebuildAcceptsTheOldCredentialStates(t *testing.T) {
 	for _, row := range []struct{ id, state string }{{"c-pending", "pending"}, {"c-issued", "issued"}} {
 		if _, err := conn.Exec("INSERT INTO credential (credential_id, device_public_id, state, expires_at, created_at) VALUES (?, 'd_1', ?, 700, 100)",
 			row.id, row.state); err != nil {
-			conn.Close()
+			_ = conn.Close()
 			t.Fatalf("insert the %s row: %v", row.state, err)
 		}
 	}
@@ -602,7 +602,7 @@ func TestRebuildAcceptsTheOldCredentialStates(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open() after the rebuild: %v", err)
 	}
-	defer database.Close()
+	defer func() { _ = database.Close() }()
 	rows, err := database.ListCredentials("d_1")
 	if err != nil {
 		t.Fatalf("ListCredentials() error: %v", err)
@@ -629,12 +629,12 @@ func TestFailedInitializationLeavesNothingBehind(t *testing.T) {
 	// 第一条语句是好的，第二条是坏的。
 	const broken = "CREATE TABLE first (a TEXT NOT NULL);\nCREATE TABLE second (a TEXT NOT NULL CHECK (a IN (oops)));\n"
 	if err := createSchema(conn, broken); err == nil {
-		conn.Close()
+		_ = conn.Close()
 		t.Fatal("createSchema() accepted a broken declaration")
 	}
 	var count int
 	if err := conn.QueryRow("SELECT count(*) FROM sqlite_master").Scan(&count); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		t.Fatalf("read sqlite_master: %v", err)
 	}
 	if err := conn.Close(); err != nil {
@@ -690,7 +690,7 @@ func TestOpenRejectsAProbeTableWithAnotherDefinition(t *testing.T) {
 		t.Fatalf("reopen the file: %v", err)
 	}
 	if _, err := conn.Exec("CREATE TABLE " + probeTable + " (id INTEGER PRIMARY KEY, at TEXT NOT NULL)"); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		t.Fatalf("write another probe table: %v", err)
 	}
 	if err := conn.Close(); err != nil {
@@ -721,7 +721,7 @@ func TestOpenRejectsATableThatOnlyLooksInternal(t *testing.T) {
 		t.Fatalf("reopen the file: %v", err)
 	}
 	if _, err := conn.Exec("CREATE TABLE sqliteExtra (id INTEGER PRIMARY KEY)"); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		t.Fatalf("write the look-alike table: %v", err)
 	}
 	if err := conn.Close(); err != nil {

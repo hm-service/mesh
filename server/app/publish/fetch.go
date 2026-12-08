@@ -102,11 +102,11 @@ func openDownload(ctx context.Context, client *http.Client, rawURL string) (io.R
 		return nil, 0, err
 	}
 	if res.StatusCode != http.StatusOK {
-		res.Body.Close()
+		_ = res.Body.Close()
 		return nil, 0, fmt.Errorf("HTTP %d", res.StatusCode)
 	}
 	if res.ContentLength > maxReleaseBytes {
-		res.Body.Close()
+		_ = res.Body.Close()
 		return nil, 0, errors.New(text.Get(text.AppFileTooLarge))
 	}
 	return res.Body, res.ContentLength, nil
@@ -122,7 +122,7 @@ func fetchLauncher(ctx context.Context, client *http.Client, rawURL string) (sha
 	if err != nil {
 		return "", "", err
 	}
-	defer body.Close()
+	defer func() { _ = body.Close() }()
 	sum := sha256.New()
 	raw, err := io.ReadAll(io.TeeReader(io.LimitReader(body, maxLauncherBytes+1), sum))
 	if err != nil {
@@ -175,7 +175,7 @@ func fetchClientPackage(ctx context.Context, client *http.Client, rawURL string)
 	if err != nil {
 		return "", packageManifest{}, err
 	}
-	defer body.Close()
+	defer func() { _ = body.Close() }()
 	sum := sha256.New()
 	counted := &countingReader{r: io.LimitReader(body, maxReleaseBytes+1)}
 	tee := io.TeeReader(counted, sum)

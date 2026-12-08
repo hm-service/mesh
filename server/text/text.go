@@ -58,7 +58,7 @@ func Format(id string, args ...any) string {
 		case err != nil:
 			b.WriteString(message[i : i+width])
 		case index < len(args):
-			b.WriteString(fmt.Sprint(args[index]))
+			fmt.Fprint(&b, args[index])
 		default:
 			reportMissing(id, index)
 			b.WriteString(message[i : i+width])

@@ -149,17 +149,17 @@ func createKey(path string, force bool) {
 	}
 	public, private, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
-		file.Close()
+		_ = file.Close()
 		fail(err.Error())
 	}
 	der, err := x509.MarshalPKCS8PrivateKey(private)
 	if err != nil {
-		file.Close()
+		_ = file.Close()
 		fail(err.Error())
 	}
 	block := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})
 	if _, err := file.Write(block); err != nil {
-		file.Close()
+		_ = file.Close()
 		fail(err.Error())
 	}
 	if err := file.Close(); err != nil {

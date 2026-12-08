@@ -98,7 +98,7 @@ func (d *DB) ListCredentials(devicePublicID string) ([]Credential, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list credentials: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []Credential
 	for rows.Next() {
 		var c Credential

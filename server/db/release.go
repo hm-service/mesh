@@ -103,7 +103,7 @@ func (d *DB) Release(platform string) (Release, bool, error) {
 	if err != nil {
 		return Release{}, false, fmt.Errorf("get release: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var release Release
 	found := false
 	for rows.Next() {
@@ -131,7 +131,7 @@ func (d *DB) Releases() ([]Release, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list releases: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := make([]Release, 0, 4)
 	for rows.Next() {
 		row, err := scanSlotRow(rows)
@@ -168,7 +168,7 @@ func (d *DB) PublishSlots(ctx context.Context, platform string, client *ClientSl
 	if err != nil {
 		return fmt.Errorf("begin publish: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if client != nil {
 		if _, err := tx.ExecContext(ctx, "INSERT INTO release (platform, slot, version, url, sha256, signature, notes, auto_update) "+
 			"VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(platform, slot) DO UPDATE SET "+

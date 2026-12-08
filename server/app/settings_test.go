@@ -198,7 +198,7 @@ func TestSecondPublishIsRefusedWhileTheFirstRuns(t *testing.T) {
 	}
 	close(release)
 	select {
-	case <-first:
+	case <-first: //nolint:errcheck // 只等第一次发布返回，结果不参与本测试的断言
 	case <-time.After(5 * time.Second):
 		t.Fatal("the first publish did not return")
 	}

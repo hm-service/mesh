@@ -116,24 +116,24 @@ func Open(path string) (*DB, error) {
 		"PRAGMA busy_timeout = 5000",
 	} {
 		if _, err := conn.Exec(pragma); err != nil {
-			conn.Close()
+			_ = conn.Close()
 			return nil, fmt.Errorf("apply %q: %w", pragma, err)
 		}
 	}
 	empty, err := isEmpty(conn)
 	if err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, err
 	}
 	if empty {
 		if err := createSchema(conn, schema); err != nil {
-			conn.Close()
+			_ = conn.Close()
 			return nil, err
 		}
 	}
 	d := &DB{conn: conn}
 	if err := d.verifySchema(); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, err
 	}
 	return d, nil
@@ -164,7 +164,7 @@ func createSchema(conn *sql.DB, ddl string) error {
 	if err != nil {
 		return fmt.Errorf("begin schema: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	for statement := range strings.SplitSeq(ddl, ";") {
 		statement = strings.TrimSpace(statement)
 		if statement == "" {
@@ -193,7 +193,7 @@ func (d *DB) verifySchema() error {
 	if err != nil {
 		return fmt.Errorf("verify schema: %w", err)
 	}
-	defer reference.Close()
+	defer func() { _ = reference.Close() }()
 	want, err := schemaObjects(reference)
 	if err != nil {
 		return fmt.Errorf("verify schema: %w", err)
@@ -248,7 +248,7 @@ func readObjects(conn *sql.DB) ([]schemaObject, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var objects []schemaObject
 	for rows.Next() {
 		var object schemaObject
@@ -266,7 +266,7 @@ func indexUnique(conn *sql.DB, table, index string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var (
 			seq, unique, partial int
@@ -380,7 +380,7 @@ func schemaReference() (*sql.DB, error) {
 	}
 	conn.SetMaxOpenConns(1)
 	if err := createSchema(conn, schema); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, err
 	}
 	return conn, nil
@@ -397,11 +397,11 @@ func (d *DB) Probe(ctx context.Context) error {
 		return fmt.Errorf("begin %s: %w", probeTable, err)
 	}
 	if _, err := tx.ExecContext(ctx, "INSERT INTO "+probeTable+" (at) VALUES (?)", nowUnix()); err != nil {
-		tx.Rollback()
+		_ = tx.Rollback()
 		return fmt.Errorf("write %s: %w", probeTable, err)
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM "+probeTable); err != nil {
-		tx.Rollback()
+		_ = tx.Rollback()
 		return fmt.Errorf("delete %s: %w", probeTable, err)
 	}
 	if err := tx.Commit(); err != nil {

@@ -12,7 +12,7 @@ export async function copyText(text: string): Promise<boolean> {
   area.value = text;
   document.body.appendChild(area);
   area.select();
-  let ok = false;
+  let ok: boolean;
   try {
     ok = document.execCommand("copy");
   } catch {

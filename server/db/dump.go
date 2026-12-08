@@ -27,7 +27,7 @@ func RebuildSQL(tables []string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer reference.Close()
+	defer func() { _ = reference.Close() }()
 	objects, err := schemaObjects(reference)
 	if err != nil {
 		return "", err
@@ -141,7 +141,7 @@ func tableColumnNames(conn *sql.DB, table string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var names []string
 	for rows.Next() {
 		var (

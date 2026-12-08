@@ -49,7 +49,7 @@ func TestLogsRespectLimit(t *testing.T) {
 	logs := logbuf.New(1024)
 	env := testenv.New(t, testenv.WithLogs(logs))
 	for i := 0; i < 10; i++ {
-		fmt.Fprintf(logs, "line %d\n", i)
+		_, _ = fmt.Fprintf(logs, "line %d\n", i)
 	}
 
 	got := listLogs(t, env, "limit=3")

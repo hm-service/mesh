@@ -41,7 +41,7 @@ func (s *Server) handleAsset(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found")
 		return
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	info, err := file.Stat()
 	if err != nil || info.IsDir() {
 		httpx.WriteError(w, http.StatusNotFound, "not_found")

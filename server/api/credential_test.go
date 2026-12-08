@@ -350,7 +350,7 @@ func TestConcurrentIssuanceKeepsCredentialPairs(t *testing.T) {
 				failures[i] = err
 				return
 			}
-			defer res.Body.Close()
+			defer func() { _ = res.Body.Close() }()
 			data, err := io.ReadAll(res.Body)
 			if err != nil {
 				failures[i] = err
@@ -488,7 +488,7 @@ func TestAdminCredentialRefusedForAnUnusableKey(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
-	defer handle.Close()
+	defer func() { _ = handle.Close() }()
 	if _, err := handle.Rebind(id, unusable); err != nil {
 		t.Fatalf("store an unusable key: %v", err)
 	}

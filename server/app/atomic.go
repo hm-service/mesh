@@ -29,7 +29,7 @@ func stageFile(path string, raw []byte) (*stagedFile, error) {
 	}
 	tmp := file.Name()
 	if _, err := file.Write(raw); err != nil {
-		file.Close()
+		_ = file.Close()
 		_ = os.Remove(tmp)
 		return nil, fmt.Errorf("write %s: %w", tmp, err)
 	}

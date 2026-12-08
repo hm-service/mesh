@@ -274,7 +274,7 @@ func (e *Env) send(req *http.Request, method, path string) (*http.Response, []by
 	if err != nil {
 		e.T.Fatalf("%s %s: %v", method, path, err)
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	data, err := io.ReadAll(res.Body)
 	if err != nil {
 		e.T.Fatalf("read %s %s body: %v", method, path, err)

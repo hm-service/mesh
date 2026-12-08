@@ -31,7 +31,7 @@ func (d *DB) ListGroups() ([]Group, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list groups: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := make([]Group, 0, 8)
 	for rows.Next() {
 		var g Group
@@ -52,7 +52,7 @@ func (d *DB) CreateGroup(name string) (Group, error) {
 	if err != nil {
 		return Group{}, fmt.Errorf("begin create group: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	var position int64
 	if err := tx.QueryRow("SELECT COALESCE(MAX(position), -1) + 1 FROM device_group").Scan(&position); err != nil {
 		return Group{}, fmt.Errorf("next group position: %w", err)
@@ -78,7 +78,7 @@ func (d *DB) UpdateGroup(id int64, name *string, position *int64) (Group, error)
 	if err != nil {
 		return Group{}, fmt.Errorf("begin update group: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	group, err := scanGroup(tx.QueryRow("SELECT id, name, position FROM device_group WHERE id = ?", id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Group{}, ErrGroupNotFound
@@ -108,7 +108,7 @@ func (d *DB) DeleteGroup(id int64) error {
 	if err != nil {
 		return fmt.Errorf("begin delete group: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	res, err := tx.Exec("DELETE FROM device_group WHERE id = ?", id)
 	if err != nil {
 		return fmt.Errorf("delete group: %w", err)
@@ -136,7 +136,7 @@ func (d *DB) SetDeviceGroup(publicID string, groupID int64) error {
 	if err != nil {
 		return fmt.Errorf("begin set device group: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if err := requireGroup(tx, groupID); err != nil {
 		return err
 	}
@@ -168,7 +168,7 @@ func (d *DB) SetDeviceLayout(items []DevicePlacement) error {
 	if err != nil {
 		return fmt.Errorf("begin device layout: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	seen := make(map[string]struct{}, len(items))
 	for _, item := range items {
 		if item.PublicID == "" {

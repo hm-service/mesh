@@ -59,7 +59,7 @@ func TestNonceCacheExhaustionIsRetryable(t *testing.T) {
 		if err != nil {
 			t.Fatalf("POST %s: %v", path, err)
 		}
-		defer res.Body.Close()
+		defer func() { _ = res.Body.Close() }()
 		data, err := io.ReadAll(res.Body)
 		if err != nil {
 			t.Fatalf("read %s body: %v", path, err)

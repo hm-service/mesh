@@ -339,7 +339,7 @@ func TestOpenRejectsDatabaseMissingAColumn(t *testing.T) {
 		t.Fatalf("open the file to age it: %v", err)
 	}
 	if _, err := conn.Exec("ALTER TABLE device DROP COLUMN last_platform"); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		t.Fatalf("prepare a database without device.last_platform: %v", err)
 	}
 	if err := conn.Close(); err != nil {
@@ -357,7 +357,7 @@ func TestOpenRejectsDatabaseMissingAColumn(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reopen the file: %v", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	columns, err := tableColumnNames(conn, "device")
 	if err != nil {
 		t.Fatalf("inspect device columns: %v", err)

@@ -27,7 +27,7 @@ func TestOpenDownloadRejectsADeclaredOversizeBody(t *testing.T) {
 	body, _, err := openDownload(context.Background(), client, srv.URL)
 	if err == nil {
 		if body != nil {
-			body.Close()
+			_ = body.Close()
 		}
 		t.Fatal("a body larger than maxReleaseBytes was accepted")
 	}
@@ -54,7 +54,7 @@ func TestOpenDownloadAcceptsAnUnstatedLength(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
-	defer body.Close()
+	defer func() { _ = body.Close() }()
 	if length != -1 {
 		t.Fatalf("content length = %d, want -1 for a streamed body", length)
 	}

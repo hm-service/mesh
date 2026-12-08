@@ -205,7 +205,7 @@ func TestOpenRejectsLegacyDatabaseWithoutDroppingItsRemnants(t *testing.T) {
 		"CREATE TABLE setting (id INTEGER PRIMARY KEY AUTOINCREMENT, app_version TEXT NOT NULL DEFAULT '')",
 	} {
 		if _, err := conn.Exec(statement); err != nil {
-			conn.Close()
+			_ = conn.Close()
 			t.Fatalf("prepare a legacy database: %v", err)
 		}
 	}
@@ -223,7 +223,7 @@ func TestOpenRejectsLegacyDatabaseWithoutDroppingItsRemnants(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reopen the file: %v", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	columns, err := tableColumnNames(conn, "device")
 	if err != nil {
 		t.Fatalf("inspect device columns: %v", err)

@@ -72,7 +72,7 @@ func (d *DB) List() ([]Device, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list devices: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := make([]Device, 0, 8)
 	for rows.Next() {
 		device, err := scanDevice(rows)
@@ -123,7 +123,7 @@ func (d *DB) Create(dev Device, max int) error {
 	if err != nil {
 		return fmt.Errorf("begin create device: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	var n int
 	if err := tx.QueryRow("SELECT COUNT(*) FROM device").Scan(&n); err != nil {
 		return fmt.Errorf("count devices: %w", err)
@@ -178,7 +178,7 @@ func (d *DB) UpdateConfig(publicID string, cfg DeviceConfig) (Device, error) {
 	if err != nil {
 		return Device{}, fmt.Errorf("begin update device config: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	statement := "UPDATE device SET name = ?, config_toml = ?, config_hash = ?"
 	args := []any{cfg.Name, cfg.ConfigTOML, cfg.ConfigHash}
 	if cfg.AutoUpdate.Set {
@@ -210,7 +210,7 @@ func (d *DB) Rebind(publicID, pubkey string) (Device, error) {
 	if err != nil {
 		return Device{}, fmt.Errorf("begin rebind device: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if err := checkPubkeyFree(tx, publicID, pubkey); err != nil {
 		return Device{}, err
 	}
@@ -238,7 +238,7 @@ func (d *DB) Delete(publicID string) (Device, error) {
 	if err != nil {
 		return Device{}, fmt.Errorf("begin delete device: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	device, err := scanDevice(tx.QueryRow("SELECT "+deviceColumns+" FROM device WHERE public_id = ?", publicID))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Device{}, ErrNotFound
@@ -277,7 +277,7 @@ func (d *DB) Observe(publicID, pubkey string, o Observation, now int64) (Device,
 	if err != nil {
 		return Device{}, fmt.Errorf("begin observe device: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	res, err := tx.Exec("UPDATE device SET last_seen_at = ?, "+
 		"hostname = COALESCE(NULLIF(?, ''), hostname), "+
 		"last_ip = COALESCE(NULLIF(?, ''), last_ip), "+

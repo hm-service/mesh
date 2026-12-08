@@ -31,13 +31,13 @@ func TestRPCSocketBridgeForwardsBackAndForth(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listen unix: %v", err)
 	}
-	defer server.Close()
+	defer func() { _ = server.Close() }()
 	go func() {
 		conn, err := server.Accept()
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		_, _ = io.Copy(conn, conn)
 	}()
 
@@ -50,7 +50,7 @@ func TestRPCSocketBridgeForwardsBackAndForth(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dial bridge: %v", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	if _, err := conn.Write([]byte("ping")); err != nil {
 		t.Fatalf("write: %v", err)
 	}

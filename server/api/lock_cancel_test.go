@@ -44,7 +44,7 @@ func TestCancelledQueuedHeartbeatReleasesItsGate(t *testing.T) {
 			return
 		}
 		_, _ = io.Copy(io.Discard, res.Body)
-		res.Body.Close()
+		_ = res.Body.Close()
 		issued <- res.StatusCode
 	}()
 	time.Sleep(200 * time.Millisecond)
@@ -62,7 +62,7 @@ func TestCancelledQueuedHeartbeatReleasesItsGate(t *testing.T) {
 		res, err := client.Do(queued)
 		if err == nil {
 			_, _ = io.Copy(io.Discard, res.Body)
-			res.Body.Close()
+			_ = res.Body.Close()
 		}
 	}()
 	time.Sleep(200 * time.Millisecond) // 心跳已经拿到闸门，排在设备锁后面
@@ -81,7 +81,7 @@ func TestCancelledQueuedHeartbeatReleasesItsGate(t *testing.T) {
 		t.Fatalf("follow-up heartbeat: %v", err)
 	}
 	data, err := io.ReadAll(res.Body)
-	res.Body.Close()
+	_ = res.Body.Close()
 	if err != nil {
 		t.Fatalf("read follow-up heartbeat body: %v", err)
 	}
