@@ -57,18 +57,13 @@ body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:var(--f
 .lat.latency-unknown{color:var(--faint)}
 .lat.latency-plain{color:var(--ink-2)}
 
-/* ---------- 状态灯与胶囊 ---------- */
+/* ---------- 状态灯与标签 ---------- */
 .lamp{flex:none;width:7px;height:7px;border-radius:50%;background:var(--lamp-idle)}
 .lamp.full{background:var(--lamp-full)}
 .lamp.half{background:var(--lamp-half)}
 .lamp.none{background:var(--lamp-none)}
 .lamp.pending{background:var(--accent);animation:pulse 1.4s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
-
-/* 一行描边胶囊：圆点给一眼可辨的颜色，文字补足语义。整条界面只有这一个全局状态位。 */
-.pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--card);color:var(--ink-2);font-size:var(--fs-xs);white-space:nowrap}
-.pill.half{border-color:rgba(224,168,0,.5);background:rgba(224,168,0,.1);color:var(--warn)}
-.pill.none{border-color:rgba(220,38,38,.35);background:var(--danger-weak);color:var(--danger)}
 
 /* 小标签：表达分类与状态，不给按钮用。 */
 .tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:var(--r-pill);background:var(--disc);color:var(--ink-2);font-size:var(--fs-xs);white-space:nowrap}

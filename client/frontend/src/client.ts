@@ -30,7 +30,7 @@ export function setActionError(message: string): void {
 
 export function clearActionError(): void {
   actionError.value = "";
-} 
+}
 
 // 没有本地配置时自动跳到设置页；用户手动切过就不再打扰。
 let autoSwitch = true;
@@ -51,8 +51,10 @@ let servicesFetchedAt = 0;
 
 async function fetchOnce(force: boolean): Promise<void> {
   try {
-    if (view.value === "network") {
-      // 网络页只要快照与节点表；日志与事件都在日志页按自己的节奏取。
+    // 节点表不只是网络页的输入：侧栏的在线数与平均延迟也读它，所以第一次刷新无论
+    // 停在哪个板块都要取一次 dashboard；之后只在网络页继续刷新，其余板块显示最近
+    // 一次的结果（见 NavRail 的注释）。
+    if (view.value === "network" || nodes.value === null) {
       const dashboard = await bridge.dashboard();
       snapshot.value = dashboard.snapshot ?? null;
       nodes.value = dashboard.nodes;
@@ -177,6 +179,15 @@ async function waitForRestart(): Promise<void> {
 export async function reconnect(): Promise<void> {
   await bridge.reconnect();
   await refresh();
+}
+
+/** 侧栏与网络页共用的「重新连接」：失败原因进 banner，按钮旁不再各写一套提示。 */
+export async function reconnectAction(): Promise<void> {
+  try {
+    await reconnect();
+  } catch (err) {
+    setActionError("重新连接失败: " + errorMessage(err));
+  }
 }
 
 export function useClient() {

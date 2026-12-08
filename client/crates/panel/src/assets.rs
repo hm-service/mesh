@@ -9,8 +9,7 @@ use include_dir::{include_dir, Dir};
 
 static DIST: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/../../frontend/dist");
 
-/// 控制面板只有单页：不存在的路径一律回 index.html（Go 的 handleStatic 同样把
-/// 未知路径改写成 /）。
+/// 控制面板只有单页：不存在的路径一律回 index.html（Go 参照见 crate 文档）。
 pub(crate) fn serve(path: &str) -> Response {
     let file = relative_path(path)
         .and_then(|relative| DIST.get_file(relative))

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { applyUpdate, reconnect, refresh, setActionError, useClient } from "../client";
+import { applyUpdate, reconnectAction, setActionError, useClient } from "../client";
+import { useManualRefresh } from "../refresh";
 import { navigate } from "../router";
 import MetricRow from "../components/MetricRow.vue";
 import PageHead from "../components/PageHead.vue";
@@ -26,9 +27,6 @@ import { ARROW_ICON, ICON_SORT_ASC, ICON_SORT_DESC } from "../icons";
 import TopologyView from "./TopologyView.vue";
 
 const { snapshot, nodes, restarting } = useClient();
-
-// 两个平面各自的三态。判据在引擎里（control_state / reachable），面板只负责把它
-// 说成人话：主控面是与控制面通不通，数据面是 VPN 通不通。
 
 // 节点区域的两种呈现：列表与拓扑图。二者用同一份 nodes 数据，只是画法不同。
 const nodeTab = ref<"list" | "topology">("list");
@@ -61,7 +59,6 @@ const latency = computed(() => {
   };
 });
 
-
 // 展开中的那一行：同一时刻只展开一个，再点同一个收起。
 const expanded = ref("");
 
@@ -89,7 +86,6 @@ async function copyIp(ip: string): Promise<void> {
   }
 }
 
-
 // 排序拆成两个下拉：一个选按什么排，一个选升序还是降序。两件事互不干扰——
 // 换字段时方向保留，不会因为换列就把降序悄悄改回升序。
 // 本机行不在这里排：模板里单独占第一行，remote 已经把本机过滤掉了。
@@ -101,7 +97,6 @@ function toggleDirection(): void {
   sortDirection.value = sortDirection.value === "asc" ? "desc" : "asc";
 }
 
-
 // 颜色类名加前缀：页面里已有一个 `.unknown`（拓扑未知整块），裸用 unknown 会
 // 让延迟格子继承它的 padding 与字号，把轨道撑成 28px 高。
 function latencyClassOf(node: NodeRow): string {
@@ -109,24 +104,7 @@ function latencyClassOf(node: NodeRow): string {
 }
 
 // 手动刷新：refresh(true) 会排在在途请求后面再拉一次，不等下一个 tick。
-const refreshing = ref(false);
-
-async function onRefresh(): Promise<void> {
-  refreshing.value = true;
-  try {
-    await refresh(true);
-  } finally {
-    refreshing.value = false;
-  }
-}
-
-async function onReconnect(): Promise<void> {
-  try {
-    await reconnect();
-  } catch (err) {
-    setActionError("重新连接失败: " + errorMessage(err));
-  }
-}
+const { busy: refreshing, run: onRefresh } = useManualRefresh();
 
 async function onCopy(): Promise<void> {
   const ip = snapshot.value?.localIp;
@@ -139,7 +117,6 @@ async function onCopy(): Promise<void> {
     setActionError("复制失败：浏览器拒绝了剪贴板访问");
   }
 }
-
 
 // 顶部更新提示条：state 为空表示没有可更新的版本。
 const update = computed(() => {
@@ -175,8 +152,8 @@ async function runApplyUpdate(): Promise<void> {
   }
 }
 
-
-// 两个平面各自的灯与文案：灯色与整体状态共用同一套 .lamp 类。
+// 两个平面各自的三态与灯。判据在引擎里（control_state / reachable），面板只负责把它
+// 说成人话：主控面是与控制面通不通，数据面是 VPN 通不通。灯色与整体状态共用同一套 .lamp 类。
 function lampOf(value: boolean | undefined): string {
   if (value === true) return "full";
   if (value === false) return "none";
@@ -196,7 +173,7 @@ const pageSub = computed(() => {
   return net + " · " + name + " · " + ip;
 });
 
-// 「主控已连接 / 节点已连接」：两个平面各自的结论，取代原来那行「主控面 通」的小字。
+// 「主控已连接 / 节点已连接」：两个平面各自的结论。
 const controlText = computed(() => (snapshot.value?.controlConnected === true ? "已连接" : meshText.value));
 const nodeText = computed(() => (snapshot.value?.reachable === true ? "已连接" : vpnText.value));
 
@@ -264,7 +241,7 @@ const sortKeys: { id: NodeSortKey; label: string }[] = [
           <PageHead title="网络" :sub="pageSub">
             <template #actions>
               <button class="btn" type="button" :disabled="refreshing" title="立刻拉一次数据，不等下一次轮询" @click="onRefresh">刷新</button>
-              <button class="btn" type="button" @click="onReconnect">重新连接</button>
+              <button class="btn" type="button" @click="reconnectAction">重新连接</button>
               <button class="btn" type="button" :disabled="!snapshot?.localIp" @click="onCopy">
                 {{ copied && copied === snapshot?.localIp ? "已复制" : "复制地址" }}
               </button>
@@ -421,8 +398,7 @@ const sortKeys: { id: NodeSortKey; label: string }[] = [
 .dir-icon{width:13px;height:13px;color:var(--muted)}
 
 /* 节点行：主名的副行是「地址 · 协议 · NAT · 版本」，地址本身可点复制。 */
-/* 节点行的高度由内容决定：这里显式给行高上限，避免任何父级的伸缩把它拉长。 */
-/* 列表按内容长，超过上限才出滚动条；横向仍然撑满主区宽度。 */
+/* 列表按内容长、超过上限才出滚动条，横向撑满主区宽；上限由 .column>.nodes 的 max-height 给。 */
 .nodes{display:block;width:100%;overflow-y:auto;scrollbar-gutter:stable}
 
 /* 整行是一个按钮：点哪儿都展开，行内地址那一段单独拦下点击去复制。 */
@@ -452,9 +428,7 @@ const sortKeys: { id: NodeSortKey; label: string }[] = [
 .list-empty{padding:14px 12px;color:var(--faint);font-size:var(--fs-sm)}
 .column>.empty{flex:1 1 auto;min-height:0}
 
-/* 拓扑图吃掉主区剩余的高度：主区已经是定高容器，按视口百分比算会把 footer 挤出可见区。 */
 .topo-wrap{display:flex;flex:1 1 auto;min-height:320px;border:1px solid var(--line);border-radius:var(--r3);overflow:hidden}
-
 
 /* 窗口窄一档时主区内边距收一档；侧栏宽度由 App 的网格给。 */
 @media (max-width:1100px){

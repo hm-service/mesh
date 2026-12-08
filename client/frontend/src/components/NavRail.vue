@@ -3,8 +3,8 @@ import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import BrandMark from "./BrandMark.vue";
 import NavIcon from "./NavIcon.vue";
-import { reconnect, setActionError, useClient } from "../client";
-import { errorMessage, faultOf, faultText, latencyNumber, overallState, overallText } from "../format";
+import { reconnectAction, useClient } from "../client";
+import { faultOf, faultText, latencyNumber, overallState, overallText, publicIpText } from "../format";
 import type { View } from "../api/types";
 
 // 左侧导航：品牌、本机身份、五个板块、连接动作。整块面板只有这里回答
@@ -36,15 +36,12 @@ const hostname = computed(() => snapshot.value?.hostname || "—");
 const localIp = computed(() => snapshot.value?.localIp || "—");
 const networkName = computed(() => snapshot.value?.networkName || "—");
 
-// 公网 IP 与 NAT 来自 core 的 STUN 探测：刚起来那几秒还没探完，如实说「探测中」。
-const publicIp = computed(() => {
-  const ips = snapshot.value?.publicIps ?? [];
-  if (ips.length) return ips.join(" / ");
-  return snapshot.value?.coreRunning ? "探测中" : "—";
-});
+// 公网 IP 与 NAT 来自 core 的 STUN 探测，措辞与运行信息页同源（format.ts）。
+const publicIp = computed(() => publicIpText(snapshot.value));
 const natType = computed(() => snapshot.value?.natTypeUdp || "—");
 
-// 侧栏的数字与延迟只来自已经取到的数据：节点表在非网络页不刷新，这里显示最近一次的结果。
+// 侧栏的数字与延迟只来自已取到的节点表：首次刷新无论停在哪个板块都会取一次
+// dashboard（见 client.ts），之后只在网络页刷新，其余板块显示最近一次的结果。
 const remote = computed(() => (nodes.value ?? []).filter((node) => node.pathKind !== "me"));
 const serviceCount = computed(() =>
   (services.value?.groups ?? []).reduce((total, group) => total + group.items.length, 0),
@@ -81,13 +78,6 @@ const items = computed<NavItem[]>(() => [
   { id: "config", label: "设置", hint: "身份与更新" },
 ]);
 
-async function onReconnect(): Promise<void> {
-  try {
-    await reconnect();
-  } catch (err) {
-    setActionError("重新连接失败: " + errorMessage(err));
-  }
-}
 </script>
 
 <template>
@@ -124,7 +114,7 @@ async function onReconnect(): Promise<void> {
     </nav>
 
     <div class="foot">
-      <button class="btn" type="button" @click="onReconnect">重新连接</button>
+      <button class="btn" type="button" @click="reconnectAction">重新连接</button>
       <div class="meta">{{ meta }}</div>
     </div>
   </aside>
@@ -169,11 +159,8 @@ async function onReconnect(): Promise<void> {
 .foot{flex:none;margin-top:auto;padding:var(--s3) var(--s3) var(--s4);border-top:1px solid var(--hair);display:flex;flex-direction:column;gap:var(--s2)}
 .foot .btn{width:100%}
 .meta{color:var(--faint);font-size:var(--fs-xs);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nav-list::-webkit-scrollbar{width:8px}
-
 /* 窄一档时副标题让位：标题、图标与计数仍在一行里。 */
 @media (max-width:1100px){
   .tx small{display:none}
-  .id-grid{font-size:var(--fs-xs)}
 }
 </style>

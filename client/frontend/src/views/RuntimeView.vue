@@ -2,28 +2,20 @@
 import { computed, ref } from "vue";
 import { useClient } from "../client";
 import PageHead from "../components/PageHead.vue";
-import { clockTime, dateTime } from "../format";
+import { clockTime, dateTime, lastErrorOf, publicIpHint, publicIpText } from "../format";
 
-// 只读板块：本机的身份、网络位置、内核与客户端状态，原先是网络页右栏加设置页的两块，
-// 现在按「网络 / 身份 / 内核 / 配置 / 客户端」分开成页。本页不写配置、不触发动作，
-// 所有数字都来自每秒一次的轮询快照。
+// 只读板块：身份、网络位置、内核与配置的只读快照。原先是网络页右栏的「网络 / 身份 /
+// 运行」三节，现在拆成四张常驻卡（网络、身份、内核、配置与客户端）加一张按需出现的
+// 「最近错误」。本页不写配置、不触发动作，所有数字都来自每秒一次的轮询快照。
 const { snapshot } = useClient();
 
 // ---- 网络 ----
 const networkName = computed(() => snapshot.value?.networkName || "—");
 const localIp = computed(() => snapshot.value?.localIp || "—");
 
-// 公网 IP 与 NAT 来自 core 的 STUN 探测：刚起来那几秒还没探完，如实说「探测中」。
-const publicIpText = computed(() => {
-  const ips = snapshot.value?.publicIps ?? [];
-  if (ips.length) return ips.join(" / ");
-  return snapshot.value?.coreRunning ? "探测中" : "—";
-});
-const publicHint = computed(() => {
-  const ips = snapshot.value?.publicIps ?? [];
-  if (ips.length) return "STUN 报回来的本机公网出口地址";
-  return snapshot.value?.coreRunning ? "core 正在向 STUN 查询出口地址" : "core 未运行";
-});
+// 公网 IP 与 NAT 来自 core 的 STUN 探测，措辞与侧栏同源（format.ts）。
+const publicIp = computed(() => publicIpText(snapshot.value));
+const publicHint = computed(() => publicIpHint(snapshot.value));
 const natType = computed(() => snapshot.value?.natTypeUdp || "—");
 const natHint = computed(() => {
   const udp = snapshot.value?.natTypeUdp || "未知";
@@ -109,7 +101,7 @@ const clientRows = computed(() => [
   { key: "panel", label: "面板地址", value: panelHost, title: panelHost },
 ]);
 
-const lastError = computed(() => snapshot.value?.lastError.trim() ?? "");
+const lastError = computed(() => lastErrorOf(snapshot.value));
 </script>
 <template>
   <div class="view">
@@ -121,9 +113,9 @@ const lastError = computed(() => snapshot.value?.lastError.trim() ?? "");
         <header>网络</header>
         <div class="body">
           <dl class="kv">
-            <div><dt>网络名</dt><dd>{{ networkName }}</dd></div>
-            <div><dt>内网 IP</dt><dd>{{ localIp }}</dd></div>
-            <div><dt>公网 IP</dt><dd :title="publicHint">{{ publicIpText }}</dd></div>
+            <div><dt>网络名</dt><dd :title="networkName">{{ networkName }}</dd></div>
+            <div><dt>内网 IP</dt><dd :title="localIp">{{ localIp }}</dd></div>
+            <div><dt>公网 IP</dt><dd :title="publicHint">{{ publicIp }}</dd></div>
             <div><dt>NAT 类型</dt><dd :title="natHint">{{ natType }}</dd></div>
           </dl>
         </div>
@@ -133,7 +125,7 @@ const lastError = computed(() => snapshot.value?.lastError.trim() ?? "");
         <header>身份</header>
         <div class="body">
           <dl class="kv">
-            <div><dt>设备名</dt><dd>{{ hostname }}</dd></div>
+            <div><dt>设备名</dt><dd :title="hostname">{{ hostname }}</dd></div>
             <div><dt>认证方式</dt><dd :title="authHint">{{ authText }}</dd></div>
             <div v-if="credential">
               <dt>凭证过期</dt>

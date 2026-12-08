@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useClient } from "../client";
+import { useManualRefresh } from "../refresh";
 
-const { logs, refresh } = useClient();
+const { logs } = useClient();
 const box = ref<HTMLElement | null>(null);
-const refreshing = ref(false);
+// 手动刷新：后端读的是进程内存里的队列，拉一次很便宜；不必等下一个 5 秒窗口。
+const { busy: refreshing, run: reload } = useManualRefresh();
 
 type Filter = "all" | "app" | "core";
 
@@ -19,7 +21,7 @@ const query = ref("");
 const following = ref(true);
 const clock = ref("");
 
-// core 的输出也标成 core（历史上有过别的来源名，一并归到这里）。
+// 后端只会写 app 与 core；其它来源名一律按 core 归类。
 function sourceOf(source: string): string {
   return source === "app" ? "app" : "core";
 }
@@ -93,17 +95,6 @@ function onScroll(): void {
 function pinBottom(): void {
   following.value = true;
   scrollToBottom();
-}
-
-// 手动刷新：后端读的是进程内存里的队列，拉一次很便宜；紧跟着的那次轮询会被强制
-// 重新拉，所以日志页不必等下一个 5 秒窗口。
-async function reload(): Promise<void> {
-  refreshing.value = true;
-  try {
-    await refresh(true);
-  } finally {
-    refreshing.value = false;
-  }
 }
 
 // 跟随与否要在更新前量（那时 scrollTop 还对着旧内容），滚动放到更新后做

@@ -303,8 +303,8 @@ const tracing = computed(() => focused.value !== "");
 .topo{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:264px minmax(0,1fr);overflow:hidden}
 
 .picker{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--wash)}
-.picker-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
-.picker-head button{padding:3px 10px;font-size:11px}
+.picker-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line);font-size:var(--fs-sm);color:var(--muted)}
+.picker-head button{padding:3px 10px;font-size:var(--fs-xs)}
 .picker-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px;scrollbar-gutter:stable}
 
 .item{display:flex;align-items:flex-start;gap:8px;padding:8px 8px;border-radius:7px;cursor:pointer}
@@ -314,13 +314,14 @@ const tracing = computed(() => focused.value !== "");
 .item input{margin:3px 0 0;accent-color:var(--accent);flex:0 0 auto}
 .body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
 .line1,.line2{display:flex;align-items:center;gap:8px;min-width:0}
-.name{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lat{margin-left:auto;font-size:11px;color:var(--muted);flex:0 0 auto}
-.ip{font-size:11px;color:var(--muted)}
-.tag{margin-left:auto;font-size:10.5px;padding:0 6px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.name{font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lat{margin-left:auto;font-size:var(--fs-xs);color:var(--muted);flex:0 0 auto}
+.ip{font-size:var(--fs-xs);color:var(--muted)}
+/* 形状（高度、内边距、圆角、字号）取 base.css 的 .tag，这里只加本页的宽度限制与颜色。 */
+.tag{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
 .tag.direct{color:var(--ok);background:var(--ok-weak)}
 .tag.relay{color:var(--warn);background:var(--warn-weak)}
-.picker-empty{padding:13px 8px;font-size:12px;color:var(--muted)}
+.picker-empty{padding:13px 8px;font-size:var(--fs-sm);color:var(--muted)}
 
 .canvas{position:relative;min-width:0;display:flex;flex-direction:column;background:var(--card)}
 svg{flex:1 1 0;min-height:0;width:100%;display:block;padding:8px 12px 0}
@@ -336,7 +337,7 @@ svg.tracing .edge.lit{opacity:1;stroke:var(--accent);stroke-width:2.2}
 svg.tracing .edge-label{opacity:.35}
 
 .edge-label rect{fill:var(--card);stroke:var(--line)}
-.edge-label text{font-size:10.5px;fill:var(--muted)}
+.edge-label text{font-size:var(--fs-xs);fill:var(--muted)}
 
 .self{cursor:pointer}
 /* 本机节点要挡住底下的连线：这里用主色的不透明版，不是 8% 的 accent-weak。 */
@@ -354,22 +355,22 @@ svg.tracing .edge-label{opacity:.35}
 .node.lit rect{stroke:var(--accent);stroke-width:1.6}
 .node.focused rect{stroke:var(--accent);stroke-width:2}
 
-.self .n1,.node .n1{font-size:12px;fill:var(--ink);font-weight:500}
-.self .n2,.node .n2{font-size:10.5px;fill:var(--faint)}
+.self .n1,.node .n1{font-size:var(--fs-sm);fill:var(--ink);font-weight:500}
+.self .n2,.node .n2{font-size:var(--fs-xs);fill:var(--faint)}
 .self .n2{fill:var(--muted)}
-.self .n3,.node .n3{font-size:10.5px;fill:var(--muted)}
+.self .n3,.node .n3{font-size:var(--fs-xs);fill:var(--muted)}
 
 /* 一个都没勾选时给一块正经的空状态，而不是把本机摆在空画布正中。 */
 .empty-state{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;text-align:center}
-.empty-state strong{font-size:13px;font-weight:500;color:var(--ink)}
-.empty-state p{margin:0;font-size:12px;color:var(--muted)}
-.empty-state button{margin-top:10px;padding:4px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.empty-state strong{font-size:var(--fs);font-weight:500;color:var(--ink)}
+.empty-state p{margin:0;font-size:var(--fs-sm);color:var(--muted)}
+.empty-state button{margin-top:10px;padding:4px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-sm);cursor:pointer}
 .empty-state button:hover{background:var(--wash)}
 
-.legend{flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 18px 11px;font-size:11px;color:var(--muted)}
+.legend{flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 18px 11px;font-size:var(--fs-xs);color:var(--muted)}
 .legend .key{display:inline-flex;align-items:center;gap:5px}
 .legend .key::before{content:"";width:18px;height:0;border-top-width:2px;border-top-style:solid}
-.legend .key.direct::before{border-top-color:#cbd5e1}
+.legend .key.direct::before{border-top-color:var(--faint)}
 .legend .key.relay::before{border-top-color:var(--lamp-half);border-top-style:dashed}
 .legend .key.broken::before{border-top-color:var(--faint);border-top-style:dotted}
 .legend .sep{opacity:.5}

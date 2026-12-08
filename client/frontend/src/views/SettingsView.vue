@@ -2,7 +2,7 @@
 import { computed, onUnmounted, reactive, ref, watch } from "vue";
 import { resetConfig, saveSettings, useClient } from "../client";
 import PageHead from "../components/PageHead.vue";
-import { clockTime, errorMessage } from "../format";
+import { clockTime, errorMessage, lastErrorOf } from "../format";
 
 const { snapshot } = useClient();
 
@@ -90,7 +90,7 @@ const detail = computed(() => {
 });
 
 // lastError 由轮询刷新：用户什么都没做，拒绝原因也会自己出现或消失。
-const lastError = computed(() => snapshot.value?.lastError.trim() ?? "");
+const lastError = computed(() => lastErrorOf(snapshot.value));
 const showError = computed(
   () =>
     lastError.value !== "" &&

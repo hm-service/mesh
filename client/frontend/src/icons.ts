@@ -1,7 +1,8 @@
-// 面板里所有线性图标共用一套画法：24 的框、1.7 描边、圆角端点。
+// 面板里所有线性图标共用一套画法：24 的框、圆角端点，描边在 1.55–1.9 之间按图形微调
+// （品牌标记 1.55、导航图标 1.7、行展开箭头 1.8、排序图标 1.9）。
 // 图标是纯装饰，语义一律由旁边的文字承担。
 /** 品牌标记：与 install 里的 icon.svg、控制台 favicon 同一张图的 24px 内联版。 */
-export const MARK_RECT = { x: 1, y: 1, width: 22, height: 22, rx: 5.2, fill: "#131C2E" } as const;
+export const MARK_RECT = { x: 1, y: 1, width: 22, height: 22, rx: 5.2 } as const;
 export const MARK_LINK = "M12 6.6 6.2 16.2h11.6z";
 export const MARK_PLATE = "#131C2E";
 export const MARK_SPARK = "#38BDF8";

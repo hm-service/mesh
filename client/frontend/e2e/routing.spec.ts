@@ -91,6 +91,15 @@ test("直接打开 /admin/service 与 /admin/config 能渲染对应页面", asyn
   await expect(page.getByLabel("设备名")).toHaveValue("laptop");
 });
 
+test("深链接打开非网络页，侧栏仍拿到节点数据", async ({ page }) => {
+  // 节点表不是网络页专属：首刷必须取一次 dashboard，侧栏的在线数与延迟才不依赖
+  // 「首帧路由还没就绪」这种时序巧合（见 client.ts 的 fetchOnce）。
+  await page.goto("/admin/runtime");
+  await expect(page.getByRole("heading", { name: "运行信息" })).toBeVisible();
+  await expect(page.getByText("2 台在线", { exact: false })).toBeVisible();
+  await expect(page.getByText("节点数据未知")).toHaveCount(0);
+});
+
 test("带 ?token= 打开：令牌进 sessionStorage，地址栏被抹掉", async ({ page }) => {
   await page.goto("/?token=e2e-panel-token");
   await expect(page).toHaveURL(/\/admin\/network$/);

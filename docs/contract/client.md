@@ -107,14 +107,15 @@ core 自行退出后按 `30 s` 固定间隔重拉。一轮最多尝试 10 次，
 
 `client/frontend` 使用 pnpm、Vue 3、vue-router、Vite 与 TypeScript。`pnpm build` 生成 `frontend/dist`，由 `include_dir!` 嵌入客户端并通过回环服务提供。面板的访问控制见[安全机制](../security.md#客户端面板)。
 
-四个板块各有路径，前缀为 `/admin`；`/admin` 与未知路径改写为 `/admin/network`。使用 history 路由而非 hash：回环服务把非资源路径回给 `index.html`（带扩展名的缺失资源返回 `404`），路径可直接刷新，也可从书签进入。每次页面加载（含 SPA 路由）刷新一次自启状态。
+五个板块各有路径，前缀为 `/admin`；`/admin` 与未知路径改写为 `/admin/network`。使用 history 路由而非 hash：回环服务把非资源路径回给 `index.html`（带扩展名的缺失资源返回 `404`），路径可直接刷新，也可从书签进入。每次页面加载（含 SPA 路由）刷新一次自启状态。
 
 | 页面 | 路径 | 数据与刷新 |
 | --- | --- | --- |
 | 网络 | `/admin/network` | 本机地址、在线节点、直连与中继计数、节点与路由表。每 `1 s` 刷新快照 |
 | 服务 | `/admin/service` | 展示清单及本地探测结果，每 `5 s` 读取[服务探测接口](#服务探测) |
 | 日志 | `/admin/log` | 合并时间线，最多 200 行内存记录。每 `5 s`、切页或手动刷新时读取。仅在滚动到底部时跟随新日志 |
-| 设置 | `/admin/config` | 控制面地址、设备名、公钥、自启状态、连接状态、本地配置删除及保存。与网络页共享 `1 s` 快照 |
+| 运行信息 | `/admin/runtime` | 身份、网络位置、内核与配置的只读快照，不含任何写入动作。每 `1 s` 刷新快照 |
+| 设置 | `/admin/config` | 控制面地址、设备名、公钥、自启状态、连接状态、本地配置删除及保存。每 `1 s` 刷新快照 |
 
 快照与服务页轮询在标签页隐藏时暂停。节点表提供 `ip`、`hostname`、`pathKind`、`path`、`pathIncomplete`、`hops`、`tunnels`、`natType`、`latencyMs`、`version` 和 `proxyCidrs`。格式化在 `frontend/src/format.ts` 统一完成。`pathKind` 为 `me`、`direct` 或 `relay`。延迟单位为毫秒，未知时取 `null`。
 

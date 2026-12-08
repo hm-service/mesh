@@ -1,6 +1,6 @@
 /* 服务端控制台的样式分三层：
    1. styles/tokens.css —— 设计令牌，与客户端共用一套名字与取值；
-   2. styles/base.css  —— 页面骨架、行列表、灯、胶囊、按钮、分段、分区卡、键值行等原语；
+   2. styles/base.css  —— 页面骨架、行列表、灯、标签、按钮、分段、分区卡、键值行等原语；
    3. 本文件            —— 只写服务端独有的组件形状（设备行 grid、分组、详情、弹窗、编辑器、日志）。 */
 @import "./styles/tokens.css";
 @import "./styles/base.css";
@@ -49,7 +49,7 @@ code {
 .spacer { flex: 1; }
 .who { color: var(--muted); font-size: var(--fs-sm); }
 
-/* 顶部横向 tab：与客户端顶栏是同一枚分段控件，项高与内边距也照客户端那一份取。 */
+/* 顶部横向 tab：沿用 .segmented 的形状，项高与内边距按本页顶栏收紧一档。 */
 .app-tabs { margin-left: var(--s4); }
 .app-tabs .n { margin-left: 5px; }
 .app-tabs button { height: 26px; padding: 0 var(--s3); }

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { refresh, useClient } from "../client";
+import { useClient } from "../client";
+import { useManualRefresh } from "../refresh";
 import PageHead from "../components/PageHead.vue";
-import { errorMessage, latencyClass } from "../format";
+import { clockTime, errorMessage, latencyClass } from "../format";
 import type { ServiceGroup, ServiceItem } from "../api/types";
 
 // 服务页：清单来自控制面心跳，探测在本机做（引擎 5 秒一轮）。这里只渲染，不发请求——
@@ -10,7 +11,8 @@ import type { ServiceGroup, ServiceItem } from "../api/types";
 const { services } = useClient();
 const copied = ref("");
 const copyError = ref("");
-const busy = ref(false);
+// 手动刷新：refresh(true) 会排在在途请求后面再拉一次，不等下一个 5 秒窗口。
+const { busy, run: onRefresh } = useManualRefresh();
 
 // 分组来自清单本身：组的顺序就是控制面写的顺序，面板不重排。
 const groups = computed<ServiceGroup[]>(() => services.value?.groups ?? []);
@@ -50,10 +52,6 @@ const verdict = computed(() => {
 const interval = computed(() => Math.max(1, Math.round((services.value?.intervalMs ?? 5000) / 1000)));
 const timeout = computed(() => Math.max(1, Math.round((services.value?.timeoutMs ?? 2000) / 1000)));
 
-function clock(unix: number): string {
-  return new Date(unix * 1000).toLocaleTimeString("zh-CN", { hour12: false });
-}
-
 // 探测停住时页面上的结论就是旧数据。三轮没有新结果就明说它旧了——
 // 不能拿几分钟前的「全部正常」当现在。
 const stalled = computed(() => {
@@ -66,7 +64,7 @@ const stalled = computed(() => {
 const probed = computed(() => {
   const at = services.value?.probedAt ?? 0;
   if (!at) return "还没有探测";
-  const stamp = "最近一轮 " + clock(at);
+  const stamp = "最近一轮 " + clockTime(at);
   return stalled.value ? stamp + " · " + stalled.value + " 秒没有新结果" : stamp;
 });
 
@@ -138,15 +136,6 @@ async function activate(item: ServiceItem): Promise<void> {
   }
 }
 
-// 手动刷新：refresh(true) 会排在在途请求后面再拉一次，不等下一个 5 秒窗口。
-async function onRefresh(): Promise<void> {
-  busy.value = true;
-  try {
-    await refresh(true);
-  } finally {
-    busy.value = false;
-  }
-}
 </script>
 
 <template>

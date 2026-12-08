@@ -1,7 +1,8 @@
-//! 本地面板：回环监听、Host/同源 guard、静态资源与 SPA 兜底、10 个 /api 路由。
+//! 本地面板：回环监听、Host/同源 guard、静态资源与 SPA 兜底、九个 /api 路由。
 //!
-//! 对应 Go 的 internal/uits 与 web.go。HTTP 层与引擎解耦：路由只依赖 StateCell、
-//! Sender<Cmd> 与日志句柄，单测直接构造这三样，不需要托盘、管理员权限或真实端口。
+//! 下文注释里的「Go 的 …」指 .client-prototype/（本机参考，不入库）中的对应实现。
+//! HTTP 层与引擎解耦：路由只依赖 StateCell、Sender<Cmd> 与日志句柄，单测直接构造
+//! 这三样，不需要托盘、管理员权限或真实端口。
 //!
 //! 端口从 11020 起顺延 20 个（固定端口便于书签与 ssh -L 转发，被占也不至于让客户端
 //! 起不来）；面板地址由调用方写进 config/ui.json。
@@ -44,7 +45,7 @@ pub type Quit = Box<dyn Fn() + Send + Sync>;
 
 /// 起面板并返回它的地址。不持有 join handle：关闭就是关监听。
 ///
-/// 与 MODULES.md 3.7 的签名差异：多一个 quit。面板的 /api/quit 必须真的能结束
+/// 签名与 MODULES.md 3.7 一致：quit 在构造时注入。面板的 /api/quit 必须真的能结束
 /// 客户端，而 Shutdown 归 client 所有；把回调塞进 Panel 再设置会让「先起监听、
 /// 后装动作」之间有一个不可用的 /api/quit，不如让它在构造时就完整。
 pub fn start(

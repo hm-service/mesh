@@ -18,8 +18,7 @@ pub(crate) const WORKERS: usize = 4;
 /// 工作线程检查退出标志的间隔；unblock 之外再留一条兜底路径。
 const POLL: Duration = Duration::from_millis(100);
 
-/// 请求体读取的硬上限。路由自己按 64KiB / 4KiB 限，这里只是防止一个畸形请求
-/// 把内存吃光。
+/// 请求体读取的硬上限。路由自己按 64KiB 限，这里只是防止一个畸形请求把内存吃光。
 const MAX_READ: usize = 1 << 20;
 
 /// 从 first 开始顺延 attempts 个端口，全部被占才失败（Go 的 listenPanel）。

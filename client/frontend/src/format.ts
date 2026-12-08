@@ -1,5 +1,4 @@
-import type { NodeRow } from "./api/types";
-
+import type { NodeRow, Snapshot } from "./api/types";
 
 /**
  * 主控与数据两个平面的三态：`true` 通、`false` 明确不通、`undefined` 还没有结论。
@@ -78,7 +77,6 @@ export function overallText(state: OverallState): string {
   return OVERALL_TEXT[state];
 }
 
-
 // 心跳时间以秒为单位，只显示时分秒。
 export function clockTime(unixSeconds: number): string {
   if (!unixSeconds) return "—";
@@ -92,6 +90,27 @@ export function dateTime(unixSeconds: number): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   const date = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   return date + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+
+/**
+ * 公网出口地址：core 刚起来那几秒 STUN 还没探完，这一档如实说「探测中」，
+ * 与「core 没运行」区分开。侧栏与运行信息页共用同一份措辞。
+ */
+export function publicIpText(snapshot: Snapshot | null): string {
+  const ips = snapshot?.publicIps ?? [];
+  if (ips.length) return ips.join(" / ");
+  return snapshot?.coreRunning ? "探测中" : "—";
+}
+
+export function publicIpHint(snapshot: Snapshot | null): string {
+  const ips = snapshot?.publicIps ?? [];
+  if (ips.length) return "STUN 报回来的本机公网出口地址";
+  return snapshot?.coreRunning ? "core 正在向 STUN 查询出口地址" : "core 未运行";
+}
+
+/** 最后错误：空串表示没有错误。设置页与运行信息页都读这一份，不再各写一遍表达式。 */
+export function lastErrorOf(snapshot: Snapshot | null): string {
+  return snapshot?.lastError?.trim() ?? "";
 }
 
 export function errorMessage(err: unknown): string {

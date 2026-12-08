@@ -10,8 +10,7 @@
 
 /// 只接受 127.0.0.1、localhost 与 [::1]（可带端口）。
 ///
-/// 与 Go 一致地按最后一个冒号截断：浏览器访问本面板一定带端口，没端口的主机名
-/// 本来就到不了这里。
+/// 按最后一个冒号截断：浏览器访问本面板一定带端口，没端口的主机名本来就到不了这里。
 pub(crate) fn loopback_host(host: &str) -> bool {
     let name = match host.rfind(':') {
         Some(index) => &host[..index],

@@ -1,4 +1,4 @@
-//! 路由表与处理函数，对应 Go 的 uits.Server.routes 与各个 handleXxx。
+//! 路由表与处理函数。下文「Go 的 …」参照见 crate 文档（.client-prototype/，不入库）。
 //!
 //! 这一层不碰 tiny_http：handle 收一个普通的请求描述、回一个普通的响应描述，单测
 //! 因此不需要监听端口，也不需要托盘或管理员权限。HTTP 协议只活在 http.rs。
@@ -24,7 +24,6 @@ const QUERY_TIMEOUT: Duration = Duration::from_secs(4);
 const CACHE_TTL: Duration = Duration::from_millis(500);
 /// 设置页请求体上限（Go 的 64KiB）。
 const SETTINGS_LIMIT: usize = 64 << 10;
-/// 自启开关请求体上限（Go 的 4KiB）。
 /// 等引擎回复「应用更新」的上限。Windows 交接会在回复之前结束进程，面板不能
 /// 一直等下去：超时就按「已经在退出」处理，回当前快照。
 const UPDATE_REPLY_TIMEOUT: Duration = Duration::from_secs(1);

@@ -1,7 +1,7 @@
 //! 面板的单元测试：直接构造 StateCell / 引擎替身，不监听端口、不碰托盘，
 //! 因此在没有桌面、没有管理员权限的机器上也能跑。
 //!
-//! Host 与同源判据逐条搬自 Go 的 internal/uits/server_test.go。
+//! Host 与同源判据逐条搬自 Go 参照实现（.client-prototype/，不入库）。
 
 use super::router::{Request, Router};
 use super::{read_url, write_url};
