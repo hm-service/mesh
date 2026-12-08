@@ -595,24 +595,7 @@ onBeforeUnmount(() => {
         <div class="page-sub">test-net · 心跳与 mesh 可达分开判定</div>
       </div>
       <div class="page-actions">
-        <button
-          class="btn-with-icon"
-          type="button"
-          title="立即刷新设备列表"
-          @click="emit('refresh')"
-        >
-          <svg
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M13.2 7.2a5.2 5.2 0 1 1-1.55-3.67" />
-            <path d="M13.4 2.4v3.4H10" />
-          </svg>
+        <button class="btn" type="button" title="立即刷新设备列表" @click="emit('refresh')">
           刷新
         </button>
         <button class="primary" type="button" @click="emit('create')">新建设备</button>
@@ -665,17 +648,6 @@ onBeforeUnmount(() => {
       <div class="list-head">
         <span class="list-title">全部设备</span>
         <span class="list-hint">拖动分组左侧手柄调整顺序，拖动设备行左侧手柄改归属</span>
-      </div>
-
-      <div class="cols" aria-hidden="true">
-        <span></span>
-        <span>设备</span>
-        <span>mesh 地址</span>
-        <span>状态</span>
-        <span>配置</span>
-        <span>版本</span>
-        <span>最后在线</span>
-        <span></span>
       </div>
 
       <div class="groups">

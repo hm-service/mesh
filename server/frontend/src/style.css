@@ -326,26 +326,13 @@ textarea {
 }
 
 /* ---------- 设备列表 ---------- */
-/* 一屏列宽只在 .devices-page 上定义一次：表头与行共用同一组轨道，卡片内外也能对齐。 */
+/* 一屏列宽只在 .devices-page 上定义一次：分组行与设备行共用同一组轨道，卡片内外也能对齐。 */
 .devices-page {
   --dev-cols: 18px minmax(180px, 1.7fr) 122px 84px 76px minmax(128px, 0.95fr) 92px 26px;
   --dev-gap: 12px;
 }
 .devices-page .page-actions {
   align-items: flex-start;
-}
-.btn-with-icon {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.btn-with-icon svg {
-  width: 13px;
-  height: 13px;
-  color: var(--muted);
-}
-.btn-with-icon:hover:not(:disabled) svg {
-  color: var(--ink-2);
 }
 
 /* 提示条（设备页全离线、更新页发布状态未取到）的配色、圆角与内边距全部来自
@@ -395,19 +382,11 @@ textarea {
   font-size: var(--fs-xs);
 }
 
-.cols,
 .dev-row {
   display: grid;
   grid-template-columns: var(--dev-cols);
   gap: var(--dev-gap);
   align-items: center;
-}
-/* 左内边距 = 卡片 1px 边框 + 行 12px 内边距，表头与行内容才能对齐。 */
-.cols {
-  padding: 0 13px 6px;
-  color: var(--faint);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.02em;
 }
 
 .groups {
@@ -1542,9 +1521,6 @@ textarea {
 }
 
 @container (max-width: 800px) {
-  .cols {
-    display: none;
-  }
   .dev-row {
     position: relative;
     grid-template-columns: repeat(2, minmax(0, 1fr));
