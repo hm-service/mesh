@@ -4,9 +4,9 @@ import { useClient } from "../client";
 import PageHead from "../components/PageHead.vue";
 import { clockTime, dateTime, lastErrorOf, publicIpHint, publicIpText } from "../format";
 
-// 只读板块：身份、网络位置、内核与配置的只读快照。原先是网络页右栏的「网络 / 身份 /
-// 运行」三节，现在拆成四张常驻卡（网络、身份、内核、配置与客户端）加一张按需出现的
-// 「最近错误」。本页不写配置、不触发动作，所有数字都来自每秒一次的轮询快照。
+// 只读板块：身份、网络位置、core 与配置的只读快照。本页四张常驻卡：网络、身份、core、
+// 配置与客户端，加一张按需出现的「最近错误」。本页不写配置、不触发动作，所有数字都
+// 来自每秒一次的轮询快照。
 const { snapshot } = useClient();
 
 // ---- 网络 ----
@@ -89,7 +89,7 @@ const credentialText = computed(() => {
   return credentialExact.value && item.full ? item.full : item.text;
 });
 
-// ---- 内核 ----
+// ---- core ----
 // core 本代的运行时长：轮询每次都会换掉 snapshot 引用，所以它会跟着走。
 const uptime = computed(() => {
   const started = snapshot.value?.coreStartedAt ?? 0;
@@ -164,7 +164,7 @@ const lastError = computed(() => lastErrorOf(snapshot.value));
     <div class="page">
       <PageHead title="运行信息" sub="本机的身份与运行状态，只读。" />
 
-      <!-- 由近及远：先本机在网络里的位置，再身份，最后内核、配置与客户端。 -->
+      <!-- 由近及远：先本机在网络里的位置，再身份，最后 core、配置与客户端。 -->
       <section class="section">
         <header>网络</header>
         <div class="body">
@@ -223,7 +223,7 @@ const lastError = computed(() => lastErrorOf(snapshot.value));
       </section>
 
       <section class="section">
-        <header>内核</header>
+        <header>core</header>
         <div class="body">
           <dl class="kv">
             <div v-for="item in coreRows" :key="item.key">

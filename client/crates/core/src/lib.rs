@@ -1,5 +1,7 @@
 //! `easytier-core` 子进程托管。
 //!
+//! 下文注释里的「Go 的 …」指 .client-prototype/（本机参考，不入库）中的对应实现。
+//!
 //! 对应 Go 的 `internal/coreproc` 与 `engine/core.go` 的进程部分。三条硬约束：
 //!
 //! - `Child`、pid、代次、Job 句柄都不离开本 crate 的 core 线程；其它线程只能通过
@@ -77,7 +79,7 @@ pub enum Identity {
     Credential { id: String, secret: String },
 }
 
-/// “core 已经起来了”的判据，与 Go 的 `identityMatches` 一致。
+/// “core 已经起来了”的判据：RPC 可达，且报回来的节点身份与配置对得上、地址已分配。
 ///
 /// 只看“rpc portal 能连上”是不够的：默认端口 15888 常被同机别的 EasyTier 占着，
 /// 查过去会读到**别人的**节点信息；而端口选对了、本机还没拿到虚拟 IP 时，节点信息

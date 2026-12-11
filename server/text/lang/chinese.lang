@@ -2,12 +2,12 @@
 #
 # 每行是 <包>.<类>.<标识> = value；# 开头的行与空行忽略，按第一个 = 切分。
 # 占位符 {0}、{1}… 从 0 开始连续编号，value 里没有别的花括号。
-# 类取 text（响应里的 message）或 error（Go error 的文案）。
+# 类取 text（响应里的 detail）或 error（Go error 的文案）。
 
 # api：管理面请求的错误说明。
 api.text.formal_node_credential = 这台设备是正式节点：配置里有 network_secret，使用网络密钥认证，不支持凭据轮换
-api.text.credential_channel_unconfigured = 未配置凭据签发通道（ET_CLI），无法在种子上撤销；请在种子上手工撤销这些凭据
-api.text.device_key_unusable = 这台设备的公钥不能用于凭据封装（不是曲线上的点）。请更换设备公钥。
+api.text.credential_channel_unconfigured = 未配置凭据签发通道（ET_CLI），控制面无法撤销凭据；请在种子上手工撤销这些凭据
+api.text.device_key_unusable = 这台设备的公钥不能用于凭据封装（不是曲线上的点）。请更换设备公钥
 api.text.credential_budget = 这台设备的凭据记录已满，剩下的都不能安全撤销：等设备确认新凭据、意图行到期或旧凭据过期之后再签
 api.text.app_notes_requires_url = appNotes 必须与 appUrl 一起给出
 api.text.auto_update_requires_url = autoUpdate 必须与 appUrl 一起给出
@@ -38,8 +38,8 @@ app.text.release_signature_malformed = {0} 槽位的发布签名不是 128 位�
 app.text.services_too_large = 服务清单序列化后不能超过 64 KiB
 app.text.services_too_many = 服务清单最多 100 项
 app.text.service_group_invalid = 服务清单第 {0} 组：{1}
-app.text.service_category_invalid = 分类名不能为空，且不能超过 32 字符
-app.text.service_category_duplicate = 分类名重复
+app.text.service_category_invalid = 组名不能为空，且不能超过 32 字符
+app.text.service_category_duplicate = 组名重复
 app.text.service_group_empty = services 至少要有 1 条
 app.text.service_invalid = 服务清单第 {0} 组第 {1} 条：{2}
 app.text.service_id_invalid = id 必须是 1–32 位小写字母、数字或连字符

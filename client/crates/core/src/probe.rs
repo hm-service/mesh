@@ -1,5 +1,7 @@
 //! 就绪探测：判断“core 真的起来了”，而不是“进程还在”。
 //!
+//! 下文注释里的「Go 的 …」指 .client-prototype/（本机参考，不入库）中的对应实现。
+//!
 //! 与 Go 的 `engine.waitReady` 判据一致（`ShowNodeInfo` + [`crate::Expect`]），
 //! 但只做**一次**：时限与间隔由 core 线程的命令循环推进。整段循环内联在这里时，
 //! 探测期间 core 线程取不到 Stop，退出与更新都得等满就绪时限。
@@ -66,7 +68,7 @@ pub(crate) fn check(node: &NodeInfo, expect: &Expect) -> Result<(), String> {
     Ok(())
 }
 
-/// 把探测时限拼成人话，供 `StartFailed` 的 reason 用。
+/// 把探测时限拼成可直接展示的失败原因，供 `StartFailed` 的 reason 用。
 pub(crate) fn timeout_message(timeout: Duration, reason: &str) -> String {
     mesh_text::format(
         mesh_text::id::CORE_ERROR_READY_TIMEOUT,

@@ -11,6 +11,7 @@ import {
   overallState,
   overallText,
   publicIpText,
+  TOPOLOGY_UNKNOWN_TEXT,
 } from "../format";
 import type { View } from "../api/types";
 
@@ -69,7 +70,7 @@ const latency = computed(() => {
 });
 
 const meta = computed(() => {
-  if (nodes.value === null) return "节点数据未知";
+  if (nodes.value === null) return TOPOLOGY_UNKNOWN_TEXT;
   const parts = [remote.value.length + " 台在线"];
   if (latency.value) parts.push(latencyNumber(latency.value.avg) + " ms 平均延迟");
   return parts.join(" · ");
@@ -184,7 +185,7 @@ const items = computed<NavItem[]>(() => [
   font-weight: 600;
   letter-spacing: 0.01em;
 }
-/* 品牌行右端是类型标识（服务端是「控制平台」），与 .brand 的 gap 一并管间距。 */
+/* 品牌行右端是类型标识（服务端是「控制面」），与 .brand 的 gap 一并管间距。 */
 .brand small {
   color: var(--muted);
   font-weight: 400;

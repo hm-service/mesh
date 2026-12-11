@@ -73,7 +73,7 @@ pub(crate) fn prepare(
         Err(err) => return Err(refused(log, err.to_string())),
     };
     if !input.given() {
-        // 还没来得及认领不算错误：桌面停设置页，headless 只能失败。
+        // 还没来得及登记不算错误：桌面停设置页，headless 只能失败。
         if current.is_none() && !input.desktop {
             return Err(refused(
                 log,

@@ -1271,7 +1271,7 @@ fn a_started_core_marks_online_when_the_heartbeat_is_live() {
     assert!(snapshot.core_started_at > 1_700_000_000, "就绪时刻应被刷新");
 }
 
-/// 托盘那两句状态读的是快照：Mesh 看与主控平面的连接，VPN 看 core 报的连通状态。
+/// 托盘那两句状态读的是快照：mesh 看与控制面的连接，节点看 core 报的连通状态。
 #[test]
 fn the_snapshot_reports_both_connection_states() {
     let mut harness = harness("reachable");
@@ -1294,7 +1294,7 @@ fn the_snapshot_reports_both_connection_states() {
     // 查不到 core：有地址也只能报「还没有结论」。
     harness.engine.observation.reachable(None);
     assert_eq!(harness.published().reachable, None);
-    // core 退出会清掉地址：VPN 回到「连接中」，不能谎报「已连接」。
+    // core 退出会清掉地址：节点回到「连接中」，不能谎报「已连接」。
     harness.engine.observation.stopped();
     harness.engine.observation.reachable(Some(true));
     assert_eq!(harness.published().reachable, None);
@@ -3232,7 +3232,7 @@ fn read_request(stream: &mut std::net::TcpStream) -> (String, Vec<u8>) {
     (request_line, body)
 }
 
-/// 保存设置只写本地：控制面那边没有要写的状态，认领由每一次签名心跳完成。
+/// 保存设置只写本地：控制面那边没有要写的状态，登记由每一次签名心跳完成。
 #[test]
 fn saving_settings_persists_the_config_and_leaves_activation_to_the_loop() {
     let mut harness = harness("settings-save");
@@ -3722,7 +3722,7 @@ fn changing_the_device_name_replaces_the_core() {
     harness.expect_no_core();
 }
 
-/// 设置页显示的公钥就是本机私钥对应的那一把：认领之前它已经存在，管理员正是
+/// 设置页显示的公钥就是本机私钥对应的那一把：登记之前它已经存在，管理员正是
 /// 照着它把设备建进控制台。
 #[test]
 fn the_snapshot_shows_the_public_key_of_the_local_private_key() {

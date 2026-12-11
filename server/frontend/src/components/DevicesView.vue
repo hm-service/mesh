@@ -592,7 +592,7 @@ onBeforeUnmount(() => {
     <div class="page-head">
       <div>
         <h1 class="page-title">设备</h1>
-        <div class="page-sub">test-net · 心跳与 mesh 可达分开判定</div>
+        <div class="page-sub">心跳与 mesh 可达分开判定</div>
       </div>
       <div class="page-actions">
         <button class="btn" type="button" title="立即刷新设备列表" @click="emit('refresh')">
@@ -812,7 +812,7 @@ onBeforeUnmount(() => {
       </span>
       <h2>还没有设备</h2>
       <p>
-        新建设备时填入客户端设置页上的「本机公钥」，再让那台设备点「保存并连接」认领槽位；设备先落在「未分组」，之后拖进分组归档。
+        新建设备时填入客户端设置页上的「本机公钥」，再让那台设备点「保存并连接」完成登记；设备先落在「未分组」，之后拖进分组归档。
       </p>
       <button class="primary" type="button" @click="emit('create')">新建设备</button>
     </div>

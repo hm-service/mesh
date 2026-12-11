@@ -83,7 +83,7 @@ const detail = computed(() => {
     case "rejected":
       return "控制面拒绝了本机身份，连接未建立。";
     case "degraded":
-      return "连接尚未建立：控制面或内核尚未就绪，下一轮轮询会重试。";
+      return "连接尚未建立：控制面或 core 尚未就绪，下一轮轮询会重试。";
     case "error":
       return "本机出错，连接未建立。";
   }
@@ -117,7 +117,7 @@ const stateLamp = computed(() => {
 
 const serverHost = computed(() => (snapshot.value?.serverUrl ?? "").replace(/^https?:\/\//, ""));
 
-// 开机自启注册的是安装根的启动器（mesh / mesh.exe），不是内核：
+// 开机自启注册的是安装根的启动器（mesh / mesh.exe），不是 core：
 // 这一行回答的是「登录时会拉起哪个程序」。
 const launcherPath = computed(() => snapshot.value?.launcherPath ?? "");
 

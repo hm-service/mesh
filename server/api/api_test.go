@@ -323,9 +323,8 @@ type signedDevice struct {
 	configHash string
 }
 
-// provisionDevice creates a slot bound to a fresh key pair through the admin API
-// and returns the identity its heartbeats use. 新槽位在第一次心跳之前是 offline，
-// 所以这里不替它发心跳。
+// provisionDevice 通过管理面建一个绑定新密钥对的设备，并返回它心跳时使用的身份。
+// 新设备在第一次心跳之前是 offline，所以这里不替它发心跳。
 func provisionDevice(t *testing.T, env *testenv.Env, name, toml string) signedDevice {
 	t.Helper()
 	id, pubkey, priv := createDeviceWithKey(t, env, name, toml)

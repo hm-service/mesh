@@ -19,7 +19,7 @@ fmt.Errorf("%s：%w", text.Format(text.AppDecompressFailed), err)
 ## 清单格式
 
 - 一行 `key = value`：按第一个 `=` 切分，两侧各自 trim，`#` 开头的行与空行忽略；UTF-8 无 BOM，LF 换行。
-- key 是 `<包>.<类>.<标识>`：字符集 `[a-z0-9_.]`，三段点分。类取 `text`（响应里的 message）或 `error`（Go error 的文案），`log` 留给日志。
+- key 是 `<包>.<类>.<标识>`：字符集 `[a-z0-9_.]`，三段点分。类取 `text`（响应里的 detail）或 `error`（Go error 的文案），`log` 留给日志。
 - value 里只有 `{0}`、`{1}`… 这些占位符，从 0 开始连续编号，不允许别的花括号；`Format` 用 `fmt.Sprint` 替换，要引号就在文案里写 `「{0}」`。
 - 两份清单的键集与条目数必须相同；value 不为空，同一个 key 不出现两次。`parse` 与测试都会拦下来。
 - 中文标点用全角（`：`、`，`、`（）`、`「」`），`--flag`、路径、占位符与英文单词原样保留。

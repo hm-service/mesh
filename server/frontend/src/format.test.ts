@@ -16,7 +16,7 @@ function device(status: string, reachable?: boolean): DeviceSummary {
 }
 
 describe("connectionState", () => {
-  it("心跳与 VPN 都通才算完全连通", () => {
+  it("心跳与节点都通才算完全连通", () => {
     expect(connectionState(device("online", true))).toBe("full");
     expect(connectionText("full")).toBe("完全连通");
     expect(connectionDotClass("full")).toBe("lamp full");
@@ -47,17 +47,17 @@ describe("connectionState", () => {
 });
 
 describe("connectionHint", () => {
-  it("在线时讲清 VPN 是哪一半", () => {
-    expect(connectionHint(device("online", true), "3 秒前")).toBe("控制平面：在线\nVPN：通");
-    expect(connectionHint(device("online", false), "3 秒前")).toBe("控制平面：在线\nVPN：不通");
+  it("在线时讲清节点是哪一半", () => {
+    expect(connectionHint(device("online", true), "3 秒前")).toBe("控制面：在线\n节点：通");
+    expect(connectionHint(device("online", false), "3 秒前")).toBe("控制面：在线\n节点：不通");
     expect(connectionHint(device("online"), "3 秒前")).toBe(
-      "控制平面：在线\nVPN：不知道（core 没起来，或那一刻查不到它）",
+      "控制面：在线\n节点：不知道（core 没起来，或那一刻查不到它）",
     );
   });
 
   it("离线时给出最后心跳，并说明观测已过期", () => {
     expect(connectionHint(device("offline", true), "2 分钟前")).toBe(
-      "控制平面：离线（最后心跳 2 分钟前）\nVPN：未知（最后观测已过期）",
+      "控制面：离线（最后心跳 2 分钟前）\n节点：未知（最后观测已过期）",
     );
   });
 });

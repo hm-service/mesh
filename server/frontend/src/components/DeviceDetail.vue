@@ -286,7 +286,7 @@ async function remove() {
               <div class="v">{{ fixedAddress(device) }}</div>
             </div>
             <div class="fact">
-              <div class="k">槽位</div>
+              <div class="k">设备身份</div>
               <div class="v mono">{{ device.id }}</div>
             </div>
             <div class="fact">

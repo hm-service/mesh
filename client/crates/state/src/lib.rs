@@ -1,5 +1,7 @@
 //! `config/` 下的身份与配置。
 //!
+//! 下文注释里的「Go 的 …」指 .client-prototype/（本机参考，不入库）中的对应实现。
+//!
 //! 这里管五个文件（外加一个只读的 `config.toml` 提示解析）：
 //! `client.json`、`client.key`、`secure.key`、`credential.json`、`config.toml`。
 //! 对应 Go 的 `internal/state` 与 `engine/toml.go`。

@@ -24,18 +24,9 @@ Windows 上跑 `just` 需要一个 bash（Git Bash 即可），`stop` 等 recipe
 线上在 seed-ali 的 k3s 上：清单在主机 `/home/admin/kubes/k8s.mesh-server.yaml`（`Deployment` +
 `Service`，镜像从 ACR 拉），改完 `sudo kubectl apply -f`。清单只维护在主机上，不进仓库。
 
-签发通道要两头对齐——清单里 `ET_RPC_SOCKET=/run/mesh/rpc.sock` 加一个 `/run/mesh` 的 hostPath
-挂载，宿主上由 `mesh-rpc.socket` 创建这个文件、`systemd-socket-proxyd` 把连接转给
-`127.0.0.1:15888`。
-
-| 文件 | 作用 |
-| --- | --- |
-| `mesh-rpc.socket` | 监听 `/run/mesh/rpc.sock`，`SocketMode=0600` |
-| `mesh-rpc.service` | 把该 socket 上的连接转给 EasyTier 的 loopback RPC |
-
-`SocketMode=0600`、`SocketUser=admin`：容器以 root 运行，读 0600 的文件不受 uid 限制；
-换成别的账号只影响宿主上谁能直接读这个 socket。这份单元不含任何秘密，`15888` 是 EasyTier
-的默认 RPC 端口。
+签发通道要清单与宿主两头对齐：清单给出 `ET_RPC_SOCKET=/run/mesh/rpc.sock` 与 `/run/mesh`
+的只读 hostPath，宿主上由 `mesh-rpc.socket` 与 `systemd-socket-proxyd` 把连接转给种子回环
+RPC。挂载、权限与桥接细节见 [DESIGN.md](DESIGN.md)「种子 RPC 与凭据签发」。
 
 ## 发布签名
 

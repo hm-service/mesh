@@ -77,7 +77,7 @@ export interface Snapshot {
   /** 配置里的加密算法原文，空表示配置没写这一项。 */
   encryption: string;
   lastHeartbeat: number;
-  /** 与主控平面通了没有：true 已连接、false 试过但失败，缺失表示还没有结果。 */
+  /** 与控制面通了没有：true 已连接、false 试过但失败，缺失表示还没有结果。 */
   controlConnected?: boolean;
   /** 控制面最近一次拒绝、或本机最近一次错误的原因原文；空表示当前没有错误。 */
   lastError: string;

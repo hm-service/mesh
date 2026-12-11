@@ -3,7 +3,7 @@ import type { NodeRow, Snapshot } from "./api/types";
 /**
  * 主控与数据两个平面的三态：`true` 通、`false` 明确不通、`undefined` 还没有结论。
  * 第三种不能说成「不通」——首轮心跳回来之前、core 还没拿到地址时都是这一档。
- * 托盘那两行与面板共用这一套词，同一个事实在两处不能有两种说法。
+ * 托盘那两行与面板取自同一份判定；同一事实在两处的措辞需同步。
  */
 export type LinkState = "online" | "connecting" | "offline";
 
@@ -30,7 +30,8 @@ export function linkText(value: boolean | undefined): string {
  */
 export type OverallState = "full" | "control" | "vpn" | "none" | "pending";
 
-// 措辞与网络页里那两行一致：主控、节点。"控制面"是文档里的词，界面上不再出现。
+// 措辞与网络页里那两行一致：两个平面的界面短称用「主控」「节点」；「控制面」是统一术语，
+// 文档与其余界面文案都写它。
 const OVERALL_TEXT: Record<OverallState, string> = {
   full: "已连接",
   control: "主控已连接",
@@ -134,11 +135,9 @@ export function pathText(kind: string | undefined): string {
 }
 
 // 拓扑未知（core 在跑但节点与路由查询失败）时的一句话。它与「core 没运行、
-// 一台节点都没有」是两件事，列表与拓扑都从这里取，不各写一份。
-export const TOPOLOGY_UNKNOWN_TEXT = "拓扑暂不可用";
+// 一台节点都没有」是两件事，列表、拓扑与侧栏都从这里取，不各写一份。
+export const TOPOLOGY_UNKNOWN_TEXT = "拓扑未知";
 export const TOPOLOGY_UNKNOWN_HINT = "没拿到节点与路由数据，下一次轮询会自动重试";
-/** 指标格里的短说明，放不下整句提示。 */
-export const TOPOLOGY_UNKNOWN_NOTE = "拓扑未知";
 
 /**
  * 路径列文案。只有完整路径才整条写出来；`pathIncomplete` 时 `path` 只是已经

@@ -33,7 +33,7 @@ pub struct Snapshot {
     /// 本代 core 拉起的时间（unix 秒），0 表示还没起来。
     pub core_started_at: i64,
     pub local_ip: String,
-    /// VPN 通不通：最近一次心跳里 core 报的连通状态。缺失表示还没有结论
+    /// 数据面通不通：最近一次心跳里 core 报的连通状态。缺失表示还没有结论
     /// （core 没起来，或那一刻查不到它）。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reachable: Option<bool>,
@@ -48,7 +48,7 @@ pub struct Snapshot {
     pub config_updated_at: i64,
     pub encryption: String,
     pub last_heartbeat: i64,
-    /// 与主控平面通了没有：`true` 已连接、`false` 试过但失败、缺失表示还没有结果。
+    /// 与控制面通了没有：`true` 已连接、`false` 试过但失败、缺失表示还没有结果。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub control_connected: Option<bool>,
     pub last_error: String,
@@ -215,7 +215,7 @@ impl Observation {
         &self.stun
     }
 
-    /// VPN 通不通：TUN 还没拿到地址时没有结论，有地址时才看 core 报的连通状态
+    /// 数据面通不通：TUN 还没拿到地址时没有结论，有地址时才看 core 报的连通状态
     /// （`None` 表示那一刻查不到 core）。三种取值正好对应托盘的三句话：已连接 /
     /// 连接中 / 未连接。
     pub(crate) fn vpn_reachable(&self) -> Option<bool> {

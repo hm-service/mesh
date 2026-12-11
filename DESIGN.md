@@ -25,8 +25,8 @@ mesh 里的节点身份有两种，由配置里有没有 `network_secret` 决定
 `credentialId` 是控制面生成的 uuid4，种子按它索引这张凭据，续期与撤销都用它。
 
 普通节点不用 `network_secret`，用的是凭据，换的是可撤销性：`network_secret` 是一张发出去就收不回的通行证，
-设备被吊销后，控制面只能停止给它新配置，它拿着旧配置照样连。凭据可以撤销——种子把公钥从可信列表里去掉，
-全网在几秒内把它踢掉。
+设备被吊销后，控制面只能停止给它新配置，它拿着旧配置照样连。凭据可以撤销——种子把公钥从可信列表移出，
+几秒内全网生效。
 
 
 **下发的是密文。** 心跳可能走明文 HTTP：明文只发生在 `server_url` 指向私网或回环时，公网地址的明文
@@ -52,10 +52,8 @@ mesh 里的节点身份有两种，由配置里有没有 `network_secret` 决定
 节点当场被踢出 mesh 且不会自愈。设备上报的与记录里最新签发的一致，说明它已经换上新凭据并重启过 core，
 这时才吊销其余的——早一步吊销会让还没拿到新凭据的设备失联。有效期 30 天，剩余不足 7 天时签发下一张。
 
-**签发通道不经过网络。** 控制面不直连 ET 的 management RPC；宿主把种子的回环 RPC 经 unix socket
-（`/run/mesh/rpc.sock`，`SocketMode=0600`）交给容器里的控制面，控制面再桥成 `127.0.0.1` 的临时端口。
-签发权因此是文件系统权限而不是可达地址：RPC 等价于 `network_secret`，mesh 上其它节点没有地址可连
-（宿主侧与 `easytier-cli` 的用法见 [server/DESIGN.md](server/DESIGN.md)「种子 RPC 与凭据签发」）。
+**签发通道不经过网络。** 签发权因此是文件系统权限而不是可达地址：RPC 等价于 `network_secret`，
+mesh 上其它节点没有地址可连；机制细节见 [server/DESIGN.md](server/DESIGN.md)「种子 RPC 与凭据签发」。
 
 **身份二选一，由配置里有没有 `network_secret` 决定。** 有 secret 的是正式节点（含管理节点）：
 客户端传 `--secure-mode`，并用 `ET_LOCAL_PRIVATE_KEY` 把 `secure.key` 里的固定私钥交给 core，

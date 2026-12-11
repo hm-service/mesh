@@ -1,5 +1,7 @@
 //! 手写 CLI：八个开关、无子命令、无补全。
 //!
+//! 下文注释里的「Go 的 …」指 .client-prototype/（本机参考，不入库）中的对应实现。
+//!
 //! 风格沿用启动器的 args.rs（支持 --x=y），参数名与含义照 Go 的 flag 定义。
 //! 帮助文本走 stdout、退出码 0（启动器一致）；Go 的 flag 包帮到 stderr、退出码 2，
 //! 这是有意的差异（见 README 的偏差表）。
@@ -194,8 +196,7 @@ mod tests {
             parse(&argv(&["--nope"])),
             Err(ParseError::Invalid(message)) if message.contains("未知参数")
         ));
-        // 注册令牌整套删掉了：`--token` 不再是参数，而是明确的参数错误，
-        // 旧脚本不该以为它还在生效。
+        // `--token` 不是参数：按未知参数拒绝，错误信息里包含参数名。
         assert!(matches!(
             parse(&argv(&["--token", "abc"])),
             Err(ParseError::Invalid(message)) if message.contains("token")

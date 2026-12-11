@@ -1,5 +1,7 @@
 //! 与平台绑定的三件事：子进程的创建方式、把它纳入本进程的生命周期、以及终止它。
 //!
+//! 下文注释里的「Go 的 …」指 .client-prototype/（本机参考，不入库）中的对应实现。
+//!
 //! 对应 Go 的 `coreproc/{platform_windows,platform_other,job_windows,job_other}.go`。
 
 use std::process::Command;

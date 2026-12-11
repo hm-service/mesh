@@ -1,5 +1,7 @@
 //! 状态机：唯一可变状态的拥有者。
 //!
+//! 下文注释里的「Go 的 …」指 .client-prototype/（本机参考，不入库）中的对应实现。
+//!
 //! 对应 Go 的 `internal/engine`（除 core 进程部分）、`internal/logbook`。
 //!
 //! 线程模型与 MODULES.md 5.x 一致：没有 async runtime、没有线程池。引擎线程阻塞在

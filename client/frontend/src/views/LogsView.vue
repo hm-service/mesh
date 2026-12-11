@@ -13,7 +13,7 @@ type Filter = "all" | "app" | "core";
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "全部" },
   { id: "app", label: "应用" },
-  { id: "core", label: "内核" },
+  { id: "core", label: "core" },
 ];
 
 const filter = ref<Filter>("all");

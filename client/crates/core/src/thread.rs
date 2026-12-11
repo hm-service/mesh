@@ -398,7 +398,7 @@ impl CoreThread {
 fn terminate_and_reap(mut running: Running) -> Result<Option<ExitStatus>, (Running, String)> {
     let pid = running.pid;
     // 先礼：软停止命令本身失败（Windows 上无窗口的 core 必然如此）就立刻改强杀，
-    // 不再空等满 grace——旧实现每次停 core 固定多等 5 秒。
+    // 不再等满 grace。
     let status = match process::terminate(pid, false) {
         Ok(()) => wait_exit(&mut running.child, STOP_GRACE),
         Err(_) => None,

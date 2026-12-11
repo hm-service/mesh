@@ -131,7 +131,7 @@ func (a *App) DeviceByPubkey(pubkey string) (db.Device, bool, error) {
 
 // CheckDevicePubkey reports whether s can be a device identity: base64 of 32
 // bytes that edwards25519 can decode. 形状对了但不在曲线上的公钥永远既签不出
-// 有效签名也解不开信封，与其让它变成一个永远等不到认领的槽位，不如在写入时
+// 有效签名也解不开信封，与其让它变成一个永远等不到登记的设备，不如在写入时
 // 就拒绝。
 func CheckDevicePubkey(s string) error {
 	pub, err := core.ParsePubkey(s)

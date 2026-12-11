@@ -40,8 +40,8 @@ flowchart LR
 
 | 工具 | 版本来源 | 用途 |
 | --- | --- | --- |
-| Rust | `client/rust-toolchain.toml`（1.100.0） | 客户端、启动器 |
-| Go | `server/go.mod`（1.27.3） | 控制面、`signpkg` |
+| Rust | `client/rust-toolchain.toml`（1.100.1） | 客户端、启动器 |
+| Go | `server/go.mod`（1.27.4） | 控制面、`signpkg` |
 | Node、pnpm | 版本钉在 `.github/workflows/` | 两端前端 |
 | musl-gcc | 发行版包 | Linux 静态客户端与内核 |
 | NSIS 3 | 自行安装 | Windows 安装包 |

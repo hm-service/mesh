@@ -32,7 +32,7 @@ cd frontend; pnpm build      # 面板必须先有 dist，否则 cargo build 直�
 cargo build --release        # 全部二进制：target/release/mesh-client.exe 与 mesh.exe
 ```
 
-出包、交叉编译与发布用仓库根外的 `build/` 脚本，见根 `AGENTS.md`「构建与发布」。
+出包、交叉编译与发布用仓库根下不入库的 `build/` 脚本，见根 `AGENTS.md`「构建与发布」。
 
 构建是可复现的：`.cargo/config.toml` 给 Windows 目标加了 `/Brepro`，链接器不再把当前时间与随机 PDB GUID 写进产物。同一个 commit、同一份 `Cargo.lock` 两次构建的 `sha256` 相同，控制面按版本记着的摘要因此不会因为重跑发布而对不上。
 

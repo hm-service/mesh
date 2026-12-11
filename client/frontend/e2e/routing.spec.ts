@@ -100,7 +100,7 @@ test("深链接打开非网络页，侧栏仍拿到节点数据", async ({ page 
   await page.goto("/admin/runtime");
   await expect(page.getByRole("heading", { name: "运行信息" })).toBeVisible();
   await expect(page.getByText("2 台在线", { exact: false })).toBeVisible();
-  await expect(page.getByText("节点数据未知")).toHaveCount(0);
+  await expect(page.getByText("拓扑未知")).toHaveCount(0);
 });
 
 test("带 ?token= 打开：令牌进 sessionStorage，地址栏被抹掉", async ({ page }) => {

@@ -184,7 +184,7 @@ export async function reconnectAction(): Promise<void> {
   try {
     await reconnect();
   } catch (err) {
-    setActionError("重新连接失败: " + errorMessage(err));
+    setActionError("重新连接失败：" + errorMessage(err));
   }
 }
 

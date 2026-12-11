@@ -282,8 +282,7 @@ async function clearPlatform(platform: string) {
               spellcheck="false"
             />
             <span class="hint"
-              >覆盖槽位、平台、版本与摘要；用 server/tools/signpkg
-              签出，服务端会重新下载同一份文件再对一遍。</span
+              >用发布私钥签出 MESH3 签名，服务端会重新下载同一份文件再对一遍。</span
             >
           </div>
         </div>
@@ -345,9 +344,8 @@ async function clearPlatform(platform: string) {
               spellcheck="false"
             />
             <span class="hint"
-              >签的是包内 version.json
-              声明的版本与服务端算出的摘要；两项都在发布时才定，所以签名只能由发布私钥持有者事后给出（build/publish.ps1
-              会自动签）。</span
+              >签的是包内 version.json 声明的版本与服务端算出的摘要；用发布私钥签出 MESH3
+              签名，服务端会重新下载同一份文件再对一遍。</span
             >
           </div>
           <div class="field full">

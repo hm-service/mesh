@@ -719,7 +719,7 @@ textarea {
   color: var(--ink-2);
   font-size: var(--fs-sm);
 }
-/* 状态灯是四色合成：绿=都通，黄=VPN 不知道，红=明确不通，灰=离线。 */
+/* 状态灯是四色合成：绿=都通，黄=节点不知道，红=明确不通，灰=离线。 */
 /* 灯本身是共享原语 .lamp；这里只补列表行里那圈淡色光晕。 */
 .live .lamp.full {
   box-shadow: 0 0 0 3px var(--ok-weak);

@@ -17,7 +17,6 @@ import {
   releaseVersion,
   sortNodes,
   TOPOLOGY_UNKNOWN_HINT,
-  TOPOLOGY_UNKNOWN_NOTE,
   TOPOLOGY_UNKNOWN_TEXT,
 } from "../format";
 import type { NodeRow } from "../api/types";
@@ -155,12 +154,12 @@ async function runApplyUpdate(): Promise<void> {
   try {
     await applyUpdate();
   } catch (err) {
-    setActionError("更新失败: " + errorMessage(err));
+    setActionError("更新失败：" + errorMessage(err));
   }
 }
 
 // 两个平面各自的三态与灯。判据在引擎里（control_state / reachable），面板只负责把它
-// 说成人话：主控面是与控制面通不通，数据面是 VPN 通不通。灯色与整体状态共用同一套 .lamp 类。
+// 表述为：主控面是与控制面通不通，数据面是节点通不通。灯色与整体状态共用同一套 .lamp 类。
 function lampOf(value: boolean | undefined): string {
   if (value === true) return "full";
   if (value === false) return "none";
@@ -192,20 +191,20 @@ const metricCells = computed(() => [
     key: "online",
     label: "在线节点",
     value: known.value ? String(remote.value.length) : "—",
-    note: !known.value ? TOPOLOGY_UNKNOWN_NOTE : localRow.value ? "另含本机 1 台" : "core 未运行",
+    note: !known.value ? TOPOLOGY_UNKNOWN_TEXT : localRow.value ? "另含本机 1 台" : "core 未运行",
   },
   {
     key: "direct",
     label: "直连",
     value: known.value ? String(directCount.value) : "—",
-    note: !known.value ? TOPOLOGY_UNKNOWN_NOTE : directCount.value ? "全部 1 跳" : "暂无",
+    note: !known.value ? TOPOLOGY_UNKNOWN_TEXT : directCount.value ? "全部 1 跳" : "暂无",
   },
   {
     key: "relay",
     label: "中继",
     value: known.value ? String(relayCount.value) : "—",
     note: !known.value
-      ? TOPOLOGY_UNKNOWN_NOTE
+      ? TOPOLOGY_UNKNOWN_TEXT
       : relayCount.value
         ? "存在绕行路径"
         : directCount.value
@@ -221,7 +220,7 @@ const metricCells = computed(() => [
       ? latencyRangeText(latency.value.min, latency.value.max)
       : known.value
         ? "暂无数据"
-        : TOPOLOGY_UNKNOWN_NOTE,
+        : TOPOLOGY_UNKNOWN_TEXT,
   },
 ]);
 
@@ -456,7 +455,7 @@ const sortKeys: { id: NodeSortKey; label: string }[] = [
               </div>
             </div>
 
-            <div v-if="!remote.length" class="list-empty">暂无节点数据。</div>
+            <div v-if="!remote.length && !localRow" class="list-empty">暂无节点数据。</div>
           </div>
         </div>
       </div>

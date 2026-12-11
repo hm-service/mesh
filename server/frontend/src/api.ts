@@ -60,7 +60,7 @@ export interface DevicePlacement {
 }
 
 export interface DeviceDetail extends DeviceSummary {
-  /** 槽位认的那把 Ed25519 公钥（标准 base64）：设备靠它认领，也靠它解封凭据。 */
+  /** 槽位认的那把 Ed25519 公钥（标准 base64）：设备靠它登记，也靠它解封凭据。 */
   pubkey: string;
   configToml: string;
   lastIp: string;
@@ -168,7 +168,7 @@ export class ApiError extends Error {
 function describe(status: number, code: string): string {
   if (status === 401) return "登录已失效，请重新登录";
   if (code === "device_limit") return "设备数量已达上限（200）";
-  if (code === "pubkey_in_use") return "该公钥已被另一个槽位占用";
+  if (code === "pubkey_in_use") return "该公钥已被另一台设备占用";
   if (code === "invalid_token") return "令牌无效或已过期";
   if (code === "not_found") return "设备不存在";
   if (code === "group_not_found") return "分组不存在";

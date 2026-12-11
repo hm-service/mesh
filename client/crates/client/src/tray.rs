@@ -56,9 +56,9 @@ const ID_VPN: usize = 12;
 #[derive(Default, Clone)]
 struct Model {
     local_ip: String,
-    /// 与主控平面通了没有：`None` 表示还没有结果。
+    /// 与控制面通了没有：`None` 表示还没有结果。
     mesh: Option<bool>,
-    /// VPN 通了没有：`None` 表示还没有结论。
+    /// 节点（数据面）通了没有：`None` 表示还没有结论。
     vpn: Option<bool>,
     update_state: String,
     update_version: String,
@@ -424,8 +424,8 @@ fn show_menu(context: &Context, hwnd: HWND) {
         mesh_text::format(id::CLIENT_TEXT_ADDRESS, &[&model.local_ip])
     };
     append(menu, MF_STRING | MF_GRAYED, ID_ADDRESS, &address_text);
-    // 两个指示与地址同级：都是本机此刻的样子，点不动。Mesh 说的是与主控平面通不通，
-    // VPN 说的是数据面——core 自己报有没有连上节点，连得上才算通。
+    // 两个指示与地址同级：都是本机此刻的样子，点不动。mesh 说的是与控制面通不通，
+    // 节点说的是数据面——core 自己报有没有连上节点，连得上才算通。
     let mesh = match model.mesh {
         Some(true) => id::CLIENT_TEXT_MESH_CONNECTED,
         Some(false) => id::CLIENT_TEXT_MESH_DISCONNECTED,

@@ -3,12 +3,12 @@
 # One entry per line: <package>.<class>.<name> = value; lines starting with #
 # and blank lines are ignored, the first = splits the line.
 # Placeholders {0}, {1}, ... are numbered from 0 without gaps; no other braces.
-# Class is text (a message in a response) or error (the text of a Go error).
+# Class is text (the detail in a response) or error (the text of a Go error).
 
 # api: rejected admin requests.
 api.text.formal_node_credential = This is a formal node: its configuration has network_secret, so it authenticates with the network key and does not support credential rotation
-api.text.credential_channel_unconfigured = the credential channel (ET_CLI) is not configured, so the credentials cannot be revoked on the seeds; revoke them on the seeds by hand
-api.text.device_key_unusable = The device public key cannot be used to seal a credential (it is not a point on the curve). Replace the device public key.
+api.text.credential_channel_unconfigured = the credential channel (ET_CLI) is not configured, so the control plane cannot revoke the credentials; revoke them on the seeds by hand
+api.text.device_key_unusable = The device public key cannot be used to seal a credential (it is not a point on the curve). Replace the device public key
 api.text.credential_budget = The device already holds the full set of credential records and none of them can be revoked safely; issue again after the device confirms the new credential, an intent expires, or an old credential expires
 api.text.app_notes_requires_url = appNotes must be given together with appUrl
 api.text.auto_update_requires_url = autoUpdate must be given together with appUrl

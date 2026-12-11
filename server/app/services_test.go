@@ -204,12 +204,12 @@ func TestNormalizeGroups(t *testing.T) {
 		groups []ServiceGroup
 		want   string
 	}{
-		{"category empty", []ServiceGroup{{Category: " ", Services: []Service{valid}}}, "分类名不能为空"},
-		{"category too long", []ServiceGroup{{Category: strings.Repeat("分", maxServiceCategoryRunes+1), Services: []Service{valid}}}, "分类名不能为空"},
+		{"category empty", []ServiceGroup{{Category: " ", Services: []Service{valid}}}, "组名不能为空"},
+		{"category too long", []ServiceGroup{{Category: strings.Repeat("分", maxServiceCategoryRunes+1), Services: []Service{valid}}}, "组名不能为空"},
 		{
 			"category duplicated",
 			[]ServiceGroup{{Category: "游戏", Services: []Service{valid}}, {Category: " 游戏 ", Services: []Service{other}}},
-			"分类名重复",
+			"组名重复",
 		},
 		{"services empty", []ServiceGroup{{Category: "游戏", Services: []Service{}}}, "services 至少要有 1 条"},
 	}

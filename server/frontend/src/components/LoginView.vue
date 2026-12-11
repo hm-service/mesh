@@ -18,7 +18,7 @@ function onSubmit() {
     <form class="login" @submit.prevent="onSubmit">
       <div class="brand">
         <BrandMark :size="22" />
-        Mesh <small>控制平台</small>
+        Mesh <small>控制面</small>
       </div>
       <h1>管理员登录</h1>
       <p class="hint">输入部署时设置的 <code>AUTH_TOKEN</code>。</p>

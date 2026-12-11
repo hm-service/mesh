@@ -23,7 +23,7 @@ const seen = computed(() =>
 const machine = computed(
   () => props.device.hostname || (props.device.lastSeenAt ? "—" : "从未连接"),
 );
-// 一个灯说明合成结果：绿=控制平面与 VPN 都通，红=只通一半，灰=都不通。
+// 一个灯说明合成结果：绿=控制面与节点都通，红=只通一半，灰=都不通。
 const link = computed(() => connectionState(props.device));
 const linkHint = computed(() => connectionHint(props.device, seen.value));
 // 上行是设备当前跑的版本，下行点明能升到哪一版；没有可更新版本时整块只剩一行。

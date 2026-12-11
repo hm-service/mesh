@@ -36,7 +36,7 @@ const items = computed<NavItem[]>(() => [
     <div class="rail-brand">
       <BrandMark :size="24" />
       <span class="name">Mesh</span>
-      <small>控制平台</small>
+      <small>控制面</small>
     </div>
 
     <nav class="rail-list" aria-label="主导航">

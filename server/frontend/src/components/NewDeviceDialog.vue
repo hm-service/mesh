@@ -18,7 +18,7 @@ const emit = defineEmits<{
 
 const name = ref("");
 // 公钥是槽位的身份：设备侧在设置页显示，用户抄过来。它不是秘密，但抄错一个字符
-// 就等于建了一个永远等不到认领的槽位，所以形状在提交前先判一遍。
+// 就等于建了一个永远等不到登记的槽位，所以形状在提交前先判一遍。
 const pubkey = ref("");
 // template 是服务端给的默认模板原文（带占位符），只交给编辑器做初值；
 // 之后模板与表单值都由 ConfigTemplateEditor 管。
@@ -133,7 +133,7 @@ function isDeviceKey(raw: string): boolean {
     >
       <h2 id="new-device-title" class="dialog-title">新建设备</h2>
       <p class="dialog-sub">
-        配置由默认模板预填。槽位绑定客户端的设备公钥，它第一次认领之后从心跳取配置。
+        配置由默认模板预填。设备绑定到这把公钥；设备第一次登记后从心跳取配置。
       </p>
       <div class="dialog-body">
         <div class="field">
@@ -161,7 +161,7 @@ function isDeviceKey(raw: string): boolean {
             spellcheck="false"
             :disabled="locked"
           />
-          <span class="hint">槽位认的就是这把钥匙：谁持有对应私钥，谁就来认领这个槽位。</span>
+          <span class="hint">谁持有对应私钥，谁就能登记这个设备。</span>
         </div>
 
         <ConfigTemplateEditor
@@ -182,7 +182,7 @@ function isDeviceKey(raw: string): boolean {
           <div class="key-label">
             已创建<template v-if="address"
               >，地址 <code>{{ address }}</code></template
-            >：到那台设备的设置页点「保存并连接」，它用这把钥匙认领之后就开始工作。
+            >：到那台设备的设置页点「保存并连接」，它用这把钥匙登记之后就开始工作。
           </div>
         </div>
         <div v-if="error" class="err">{{ error }}</div>

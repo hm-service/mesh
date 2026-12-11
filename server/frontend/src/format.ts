@@ -12,11 +12,11 @@ export function validateToml(text: string): string | null {
   return null;
 }
 
-/** 连接状态是两件事的合成：控制平面（心跳）与 VPN（core 报的连通状态）。 */
+/** 连接状态是两件事的合成：控制面（心跳）与节点（core 报的连通状态）。 */
 export type ConnectionState = "full" | "uncertain" | "partial" | "offline";
 
 /**
- * 心跳走公网，VPN 断了它照样通，所以两者要分开看再合并成一个指示：
+ * 心跳走公网，节点断了它照样通，所以两者要分开看再合并成一个指示：
  *
  * - `full`：心跳在，core 说连上了节点；
  * - `uncertain`：心跳在，但那一刻查不到 core（没起来、RPC 超时、或没上报）。
@@ -53,13 +53,12 @@ export function connectionDotClass(state: ConnectionState): string {
  */
 export function connectionHint(device: DeviceSummary, seen: string): string {
   const state = connectionState(device);
-  const control =
-    device.status === "online" ? "控制平面：在线" : `控制平面：离线（最后心跳 ${seen}）`;
-  if (state === "offline") return `${control}\nVPN：未知（最后观测已过期）`;
+  const control = device.status === "online" ? "控制面：在线" : `控制面：离线（最后心跳 ${seen}）`;
+  if (state === "offline") return `${control}\n节点：未知（最后观测已过期）`;
   const reachable = device.runtime?.reachable;
-  if (reachable === true) return `${control}\nVPN：通`;
-  if (reachable === false) return `${control}\nVPN：不通`;
-  return `${control}\nVPN：不知道（core 没起来，或那一刻查不到它）`;
+  if (reachable === true) return `${control}\n节点：通`;
+  if (reachable === false) return `${control}\n节点：不通`;
+  return `${control}\n节点：不知道（core 没起来，或那一刻查不到它）`;
 }
 
 /**

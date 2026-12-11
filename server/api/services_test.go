@@ -118,7 +118,7 @@ func TestServicesAdminRejects(t *testing.T) {
 			"empty category",
 			map[string]any{"groups": []map[string]any{{"category": " ", "services": []map[string]string{{"id": "x", "name": "n", "protocol": "tcp", "address": "1.2.3.4:1", "action": "copy"}}}}},
 			"invalid_service",
-			"分类名不能为空",
+			"组名不能为空",
 		},
 		{
 			"empty group",

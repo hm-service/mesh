@@ -26,7 +26,7 @@ const PLATFORM_ID: &str = "linux/arm64";
     all(target_os = "linux", target_arch = "x86_64"),
     all(target_os = "linux", target_arch = "aarch64")
 )))]
-compile_error!("未支持的目标平台：平台标识必须与发布包的 GOOS/GOARCH 槽位一致");
+compile_error!("当前平台不受支持，请使用与系统匹配的安装包");
 
 /// 版本目录里的主程序名（`<root>/bin/mesh-client.exe`）。
 pub fn client_exe() -> &'static str {

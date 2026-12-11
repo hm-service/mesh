@@ -132,7 +132,7 @@ impl Control {
         self.last_beat
     }
 
-    /// 与主控平面的连接：失败过算不通，成功过算通，都没有就是没有结论。
+    /// 与控制面的连接：失败过算不通，成功过算通，都没有就是没有结论。
     pub(crate) fn state(&self) -> Option<bool> {
         if self.failures > 0 {
             return Some(false);
