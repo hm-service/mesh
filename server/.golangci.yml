@@ -1,5 +1,5 @@
-# 控制面的 lint 配置：只开行为类规则，格式交给 gofmt（just fmt）与 prettier。
-# golangci-lint 通过 `go run ...@vX.Y.Z` 调用，版本钉在 justfile 的 GOLANGCI_VERSION 里。
+# 控制面的 lint 配置：只开行为类规则，格式交给 gofmt（gofmt -w .）与 prettier。
+# golangci-lint 本地用 `go run ...@vX.Y.Z` 调用，版本钉在 .github/workflows/build-server-image.yml 里。
 version: "2"
 
 linters:

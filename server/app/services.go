@@ -154,7 +154,7 @@ func snapshotOf(groups []ServiceGroup) (ServicesSnapshot, error) {
 		return ServicesSnapshot{}, fmt.Errorf("encode services: %w", err)
 	}
 	if len(raw) > maxServicesBytes {
-		return ServicesSnapshot{}, invalid(text.Get(text.AppServicesTooLarge))
+		return ServicesSnapshot{}, text.New(text.AppServicesTooLarge)
 	}
 	sum := sha256.Sum256(raw)
 	return ServicesSnapshot{Hash: hex.EncodeToString(sum[:])[:16], Groups: groups}, nil
@@ -170,26 +170,26 @@ func normalizeGroups(in []ServiceGroup) ([]ServiceGroup, error) {
 	for i, raw := range in {
 		category := strings.TrimSpace(raw.Category)
 		if n := utf8.RuneCountInString(category); n == 0 || n > maxServiceCategoryRunes {
-			return nil, invalid(text.Format(text.AppServiceGroupInvalid, i+1, text.Get(text.AppServiceCategoryInvalid)))
+			return nil, text.New(text.AppServiceGroupInvalid, i+1, text.New(text.AppServiceCategoryInvalid))
 		}
 		if _, duplicate := seenCategories[category]; duplicate {
-			return nil, invalid(text.Format(text.AppServiceGroupInvalid, i+1, text.Get(text.AppServiceCategoryDuplicate)))
+			return nil, text.New(text.AppServiceGroupInvalid, i+1, text.New(text.AppServiceCategoryDuplicate))
 		}
 		seenCategories[category] = struct{}{}
 		if len(raw.Services) == 0 {
-			return nil, invalid(text.Format(text.AppServiceGroupInvalid, i+1, text.Get(text.AppServiceGroupEmpty)))
+			return nil, text.New(text.AppServiceGroupInvalid, i+1, text.New(text.AppServiceGroupEmpty))
 		}
 		if total += len(raw.Services); total > maxServiceCount {
-			return nil, invalid(text.Get(text.AppServicesTooMany))
+			return nil, text.New(text.AppServicesTooMany)
 		}
 		services := make([]Service, 0, len(raw.Services))
 		for j, item := range raw.Services {
 			service, err := normalizeService(item)
 			if err != nil {
-				return nil, invalid(text.Format(text.AppServiceInvalid, i+1, j+1, err.Error()))
+				return nil, text.New(text.AppServiceInvalid, i+1, j+1, err)
 			}
 			if _, duplicate := seenIDs[service.ID]; duplicate {
-				return nil, invalid(text.Format(text.AppServiceInvalid, i+1, j+1, text.Get(text.AppServiceIDDuplicate)))
+				return nil, text.New(text.AppServiceInvalid, i+1, j+1, text.New(text.AppServiceIDDuplicate))
 			}
 			seenIDs[service.ID] = struct{}{}
 			services = append(services, service)
@@ -203,27 +203,27 @@ func normalizeGroups(in []ServiceGroup) ([]ServiceGroup, error) {
 func normalizeService(in Service) (Service, error) {
 	in.ID = strings.TrimSpace(in.ID)
 	if !validServiceID(in.ID) {
-		return Service{}, invalid(text.Get(text.AppServiceIDInvalid))
+		return Service{}, text.New(text.AppServiceIDInvalid)
 	}
 	in.Name = strings.TrimSpace(in.Name)
 	if utf8.RuneCountInString(in.Name) == 0 || utf8.RuneCountInString(in.Name) > maxServiceNameRunes {
-		return Service{}, invalid(text.Get(text.AppServiceNameInvalid))
+		return Service{}, text.New(text.AppServiceNameInvalid)
 	}
 	in.Address = strings.TrimSpace(in.Address)
 	switch in.Protocol {
 	case protocolTCP, protocolA2S, protocolQuake3:
 		if !validHostPort(in.Address) {
-			return Service{}, invalid(text.Get(text.AppServiceAddressInvalid))
+			return Service{}, text.New(text.AppServiceAddressInvalid)
 		}
 	case protocolHTTP:
 		if !validHTTPAddress(in.Address) {
-			return Service{}, invalid(text.Get(text.AppServiceAddressInvalid))
+			return Service{}, text.New(text.AppServiceAddressInvalid)
 		}
 	default:
-		return Service{}, invalid(text.Get(text.AppServiceProtocolInvalid))
+		return Service{}, text.New(text.AppServiceProtocolInvalid)
 	}
 	if in.Action != actionCopy && in.Action != actionOpen {
-		return Service{}, invalid(text.Get(text.AppServiceActionInvalid))
+		return Service{}, text.New(text.AppServiceActionInvalid)
 	}
 	return in, nil
 }

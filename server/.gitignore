@@ -8,9 +8,12 @@
 !.prettierignore
 !.golangci.yml
 
-# 前端依赖与构建产物（产物由 just frontend 生成，最后被 go:embed 嵌进二进制）
+# 前端依赖与构建产物（产物由 pnpm build 生成，最后被 go:embed 嵌进二进制）
 /frontend/node_modules/
 /frontend/dist/
+
+# 交叉编译产物（go build -o dist/...）
+/dist/
 
 # 运行期状态：DATA_DIR 的默认位置，里面是真实设备数据，绝不入库
 /data/

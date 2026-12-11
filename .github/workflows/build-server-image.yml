@@ -9,6 +9,14 @@ on:
         paths:
             - "server/**"
             - ".github/workflows/build-server-image.yml"
+    # 由 release 调用：version 用于 build-arg 与 mesh-server:v<version> tag。
+    # version 不传时从 v<version> tag 名解析；push 与手动触发都没有版本，只打日期 tag，行为不变。
+    workflow_call:
+        inputs:
+            version:
+                description: 发布版本号（YYYY.MM.DD-N）
+                required: false
+                type: string
     workflow_dispatch:
 
 # action 一律用 commit SHA 引用，后面注释版本 tag：tag 可被上游重指，SHA 不会。
@@ -118,14 +126,47 @@ jobs:
                   username: ${{ secrets.ALIYUN_REGISTRY_USER }}
                   password: ${{ secrets.ALIYUN_REGISTRY_PASSWORD }}
 
+            # 版本只由发版带入：workflow_call 的 version，或 v<version> tag；push/手动触发为空。
+            - name: Resolve Image Version
+              id: version
+              run: |
+                  version='${{ inputs.version }}'
+                  tag='${{ github.ref_name }}'
+                  if [[ -z "$version" && "$tag" == v* ]]; then version="${tag#v}"; fi
+                  # 有版本就必须是 YYYY.MM.DD-N（与客户端发版 workflow 的正则一致）；dispatch 填错就地失败。
+                  if [[ -n "$version" ]]; then
+                    if [[ ! "$version" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9]{1,4}$ ]]; then
+                      echo "版本号不合规: $version（期望 YYYY.MM.DD-N）" >&2
+                      exit 1
+                    fi
+                    mesh_version="v${version}"
+                  else
+                    mesh_version='dev'
+                  fi
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  echo "mesh_version=$mesh_version" >> "$GITHUB_OUTPUT"
+                  echo "image version: $mesh_version"
+
             # tag 用日期而非 commit；owner 必须小写，GHCR 路径区分大小写。
+            # 日期与 latest 是常态 tag（与旧行为一致）；发版时每个仓库另加 v<version>，同一次构建一起推。
             - name: Prepare Image Tags
               id: prep
+              env:
+                  VERSION: ${{ steps.version.outputs.version }}
               run: |
                   OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
                   DATE=$(date +'%Y-%m-%d')
-                  echo "owner=$OWNER" >> $GITHUB_OUTPUT
-                  echo "date=$DATE" >> $GITHUB_OUTPUT
+                  GHCR="ghcr.io/${OWNER}/mesh-server"
+                  ACR="${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/mesh-server"
+                  {
+                    echo 'tags<<EOF'
+                    for repo in "$GHCR" "$ACR"; do
+                      echo "${repo}:${DATE}"
+                      echo "${repo}:latest"
+                      if [[ -n "$VERSION" ]]; then echo "${repo}:v${VERSION}"; fi
+                    done
+                    echo 'EOF'
+                  } >> "$GITHUB_OUTPUT"
 
             - name: Build and push
               id: build
@@ -135,13 +176,10 @@ jobs:
                   push: true
                   provenance: false
                   platforms: linux/amd64,linux/arm64
-                  # 镜像名固定为 mesh-server（跟模块名走，不跟仓库名）。两个仓库同一次构建一起推：
-                  # GHCR 供 GitHub 侧引用，ACR 供国内部署机拉取。
-                  tags: |
-                      ghcr.io/${{ steps.prep.outputs.owner }}/mesh-server:${{ steps.prep.outputs.date }}
-                      ghcr.io/${{ steps.prep.outputs.owner }}/mesh-server:latest
-                      ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/mesh-server:${{ steps.prep.outputs.date }}
-                      ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/mesh-server:latest
+                  # 镜像内的版本串与 tag 同形：发版 v<version>，其余 dev（Dockerfile 的 ARG VERSION 默认值）。
+                  build-args: |
+                      VERSION=${{ steps.version.outputs.mesh_version }}
+                  tags: ${{ steps.prep.outputs.tags }}
                   cache-from: type=gha
                   cache-to: type=gha,mode=max
 

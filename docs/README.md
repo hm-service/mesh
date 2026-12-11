@@ -38,6 +38,6 @@
 
 | 范围 | 操作 |
 | --- | --- |
-| 服务端 | 在 `server/` 运行 `just check`，检查 Go 格式、静态分析、测试和前端类型 |
+| 服务端 | 在 `server/` 运行 `gofmt -l .`、`go vet ./...`、`go test ./... -count=1` 与 `go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...`，检查 Go 格式、静态分析、测试；在 `server/frontend/` 运行 `pnpm install --frozen-lockfile && pnpm run format:check && pnpm run lint && pnpm typecheck`，检查前端 |
 | 客户端 | 在 `client/` 运行 `cargo test`、`cargo clippy --all-targets -- -D warnings` 和 `cargo fmt --all --check` |
-| 端到端 | 在 `server/` 运行 `just run`（须设置 `AUTH_TOKEN` 和 `ADMIN_PORT`，`DATA_DIR` 默认为 `.data`，设备面默认端口为 `8080`），在管理面登记客户端公钥，再由客户端连接设备面 |
+| 端到端 | 在 `server/` 运行 `DATA_DIR=./.data PORT=8080 go run .`（须设置 `AUTH_TOKEN` 和 `ADMIN_PORT`，`DATA_DIR` 用 `.data`，设备面默认端口为 `8080`），在管理面登记客户端公钥，再由客户端连接设备面 |

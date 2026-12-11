@@ -1,7 +1,8 @@
 name: release
 
 # 只做发版：内核与客户端四个构建 workflow 各自产出 artifact，这里编排顺序并挂到
-# GitHub Release。构建逻辑都在各自的 workflow 里，本文件只决定先后与上传。
+# GitHub Release；控制面镜像另由 build-server-image 构建并推版本 tag，不产出 Release 资产。
+# 构建逻辑都在各自的 workflow 里，本文件只决定先后与上传。
 
 on:
   push:
@@ -39,6 +40,18 @@ jobs:
   linux:
     needs: [easytier-linux]
     uses: ./.github/workflows/build-client-linux.yml
+    with:
+      version: ${{ inputs.version }}
+    secrets: inherit
+
+  # 镜像与客户端同版本，但两者互不依赖：镜像失败不拦客户端发布，客户端失败也不影响镜像 tag。
+  # version 不填时由被调用的 workflow 从 v<version> tag 解析。permissions 必须在这层给：
+  # reusable workflow 的 GITHUB_TOKEN 权限只能由调用方下调、不能上调（镜像推送要 packages: write）。
+  server-image:
+    uses: ./.github/workflows/build-server-image.yml
+    permissions:
+      contents: read
+      packages: write
     with:
       version: ${{ inputs.version }}
     secrets: inherit

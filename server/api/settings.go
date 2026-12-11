@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"net/http"
 	"strings"
 
@@ -118,25 +117,25 @@ func (s *Server) handlePublishRelease(w http.ResponseWriter, r *http.Request) {
 	// 备注与自动安装开关都属于客户端包，没有包可挂时不接受：否则要么写进一行
 	// 没有发布内容的记录，要么被悄悄丢掉，两种都不是调用方要的结果。
 	if req.AppNotes != nil && !client {
-		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_argument", text.Get(text.APIAppNotesRequiresURL))
+		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_argument", text.GetIn(requestLanguage(r), text.APIAppNotesRequiresURL))
 		return
 	}
 	if req.AutoUpdate != nil && !client {
-		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_argument", text.Get(text.APIAutoUpdateRequiresURL))
+		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_argument", text.GetIn(requestLanguage(r), text.APIAutoUpdateRequiresURL))
 		return
 	}
 	// 签名与它覆盖的槽位同生同灭：只带签名等于发布了一个不含签名的槽位，
 	// 那台设备会拒装，而管理员以为签名生效了。
 	if req.AppSignature != nil && !client {
-		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_argument", text.Get(text.APISignatureRequiresURL))
+		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_argument", text.GetIn(requestLanguage(r), text.APISignatureRequiresURL))
 		return
 	}
 	if launcher && (req.LauncherURL == nil || req.LauncherSignature == nil) {
-		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_argument", text.Get(text.APILauncherSlotRequiresBoth))
+		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_argument", text.GetIn(requestLanguage(r), text.APILauncherSlotRequiresBoth))
 		return
 	}
 	if (client || launcher) && platform == "" {
-		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_argument", text.Get(text.APIPlatformRequired))
+		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_argument", text.GetIn(requestLanguage(r), text.APIPlatformRequired))
 		return
 	}
 	input := app.PublishInput{Platform: platform}
@@ -172,7 +171,7 @@ func (s *Server) handlePublishRelease(w http.ResponseWriter, r *http.Request) {
 			writeBusy(w)
 			return
 		}
-		s.writeReleaseError(w, "publish release", err)
+		s.writeValidationError(w, r, "invalid_argument", "publish release", err)
 		return
 	}
 	s.writeReleases(w)
@@ -189,22 +188,12 @@ func (s *Server) handleDeleteRelease(w http.ResponseWriter, r *http.Request) {
 	case "launcher":
 		err = s.app.ClearLauncher(platform)
 	default:
-		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_argument", text.Get(text.APISlotOnlyLauncher))
+		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_argument", text.GetIn(requestLanguage(r), text.APISlotOnlyLauncher))
 		return
 	}
 	if err != nil {
-		s.writeReleaseError(w, "clear release", err)
+		s.writeValidationError(w, r, "invalid_argument", "clear release", err)
 		return
 	}
 	s.writeReleases(w)
-}
-
-// writeReleaseError maps a rejected admin input to 400 and anything else to 500.
-func (s *Server) writeReleaseError(w http.ResponseWriter, operation string, err error) {
-	if invalid, ok := errors.AsType[*app.ValidationError](err); ok {
-		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_argument", invalid.Message)
-		return
-	}
-	s.logger.Error(operation, slog.Any("error", err))
-	httpx.WriteError(w, http.StatusInternalServerError, "internal")
 }

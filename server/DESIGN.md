@@ -8,7 +8,8 @@ HTTP 契约以 [`../docs/`](../docs/) 为准；本文件只描述服务端这一
 
 - 部署：seed-ali 上的 k3s，一个 `Deployment` 加一个 `Service`；线上清单在主机 `/home/admin/kubes/k8s.mesh-server.yaml`，改完 `sudo kubectl apply -f` 生效，`Recreate` 策略配合 RWO 卷。`AUTH_TOKEN`、`SESSION_SIGNING_KEY`、`READYZ_TOKEN` 只出现在 `Secret` 里（不入库）。镜像由 CI 构建后同时推 GHCR 与阿里云 ACR，部署清单按 ACR 的 manifest digest 固定版本，`imagePullPolicy: IfNotPresent`；
 - 从源码出镜像用 `Dockerfile`（多阶段，`<版本日期>` 与 `latest` 两个标签，`linux/amd64` + `linux/arm64`，同一次构建推两个仓库；最后一个阶段带进 `easytier-cli`，见第 7 节）；
-- 容器只跑一个二进制，根文件系统可只读，唯一可写路径是 `DATA_DIR`（默认 `/data`）；
+- 容器只跑一个二进制，以非 root（`65532:65532`）运行，根文件系统只读、capabilities 全丢，唯一可写路径是 `DATA_DIR`（默认 `/data`）；
+- 卷属主不由 kubelet 的 `fsGroup` 改：pod 的 `fix-data-perms` initContainer（busybox，只带 `CHOWN` 与 `DAC_OVERRIDE`）启动前 `chown -R 65532:65532 /data`，`/data` 因此保持 0700、属主是运行用户；pod 只加 `supplementalGroups: [1000]`，容器靠宿主 `admin`（gid 1000）的组权限读签发 socket；
 - 应用不做 TLS，反向代理负责终止 TLS、限速与域名；应用的监听地址只来自 `HOST`/`PORT`，客户端地址只在请求来自 `TRUSTED_PROXIES` 内的反代时采信 `X-Forwarded-For`/`X-Real-IP`；
 - 探针：`/livez` 恒 200；`/readyz` 校验 `DATA_DIR` 权限（0700）并往 SQLite 写删 `__probe` 表，失败返回 503；`READYZ_TOKEN` 为空时不做鉴权，但探针会写 `__probe` 表，部署里必须设置，否则谁都能触发写入。
 - 日志：slog 的 JSON 行写 stdout，由容器运行时收走；进程内另留最近 `1024` 行供管理面板读取（`GET /api/admin/logs`），重启即清空。
@@ -194,7 +195,9 @@ CREATE INDEX credential_device ON credential (device_public_id);
 
 ET 的 management RPC 是自研协议（protobuf + 分片 + 压缩 + 事务），不是 gRPC，没有现成的客户端库。控制面用 `easytier-cli -o json` 子进程调用，解析固定字段。镜像里的 `easytier-cli` 必须与种子上的 `easytier-core` 同一发布次版本（`Dockerfile` 的 `EASYTIER_VERSION` 固定它）：签发与撤销的参数名、JSON 字段都随版本变化。
 
-RPC 能签发凭据，等价于 `network_secret`，所以只绑在种子回环（`127.0.0.1:15888`）。容器有自己的网络命名空间，够不到宿主回环，所以宿主用 `mesh-rpc.socket` 监听 `/run/mesh/rpc.sock`（`SocketMode=0600`、owner 为 `admin`），`systemd-socket-proxyd` 把连接转给 `127.0.0.1:15888`；清单用 hostPath 只读挂进容器，控制面再把 socket 桥成 `127.0.0.1` 的临时端口供 `easytier-cli -p` 使用（它只认 `ip:port`，见第 9 节 `ET_RPC_SOCKET`）。
+RPC 能签发凭据，等价于 `network_secret`，所以只绑在种子回环（`127.0.0.1:15888`）。容器有自己的网络命名空间，够不到宿主回环，所以宿主用 `mesh-rpc.socket` 监听 `/run/mesh/rpc.sock`（`SocketMode=0660`、owner/group 为 `admin`：容器非 root，靠 pod 的补充组 gid 1000 拿到组读写），`systemd-socket-proxyd` 把连接转给 `127.0.0.1:15888`；清单用 hostPath 只读挂进容器，控制面再把 socket 桥成 `127.0.0.1` 的临时端口供 `easytier-cli -p` 使用（它只认 `ip:port`，见第 9 节 `ET_RPC_SOCKET`）。
+
+桥在启动时只 `Stat` 一次 socket，真正连它发生在每次签发：权限不对不会让控制面起不来，只会让签发在运行期失败（应答 500）。改 socket 权限或容器用户后必须做一次真实签发验证，不能只看 `/readyz`。
 
 签发权因此从「网络可达」变成两道闸：宿主上的 socket 文件权限，加上「能进这个容器的网络命名空间」——控制面把 socket 桥成回环端口交给 `easytier-cli`，容器内任何进程都能连那个端口。`MESH_RPC_WHITELIST` 是同一目的的可选收窄手段，当前部署没有用。
 

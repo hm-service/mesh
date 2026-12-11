@@ -24,6 +24,7 @@ import (
 	"mesh-server/core"
 	"mesh-server/httpx"
 	"mesh-server/logbuf"
+	"mesh-server/text"
 )
 
 const (
@@ -48,6 +49,10 @@ const (
 	idleTimeout       = 60 * time.Second
 )
 
+// version is injected at build time with -ldflags "-X main.version=<version>"
+// and shows up in the startup log; an untagged local build reports dev.
+var version = "dev"
+
 func main() {
 	os.Exit(run())
 }
@@ -58,14 +63,14 @@ func run() int {
 
 	loc, err := loadTimezone(os.Getenv("TZ"))
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "startup failed: %v\n", err)
+		fmt.Fprintf(os.Stderr, "startup failed: %s\n", startupError(err))
 		return 1
 	}
 	time.Local = loc
 
 	conf, err := readEnvironment()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "startup failed: %v\n", err)
+		fmt.Fprintf(os.Stderr, "startup failed: %s\n", startupError(err))
 		return 1
 	}
 	dataDir := conf.dataDir
@@ -73,7 +78,7 @@ func run() int {
 		dataDir = *dataDirFlag
 	}
 	if err := os.MkdirAll(dataDir, 0o700); err != nil {
-		fmt.Fprintf(os.Stderr, "startup failed: create data directory: %v\n", err)
+		fmt.Fprintf(os.Stderr, "startup failed: create data directory: %s\n", startupError(err))
 		return 1
 	}
 
@@ -181,6 +186,7 @@ func run() int {
 		go func() { serveErr <- adminServer.Serve(adminListener) }()
 	}
 	logger.Info("server started",
+		"version", version,
 		"addr", listen,
 		"admin_addr", adminListen,
 		"data_dir", dataDir,
@@ -222,11 +228,11 @@ func run() int {
 			return 254
 		}
 	}
-	logger.Info("server shutdown", "stop_at", time.Now().Format(time.RFC3339))
 	if err := application.Close(); err != nil {
 		logger.Error("close database failed", "error", err)
 		return 255
 	}
+	logger.Info("server shutdown", "stop_at", time.Now().Format(time.RFC3339))
 	return 0
 }
 
@@ -429,6 +435,16 @@ func newLogger(w io.Writer, loc *time.Location) *slog.Logger {
 		},
 	})
 	return slog.New(handler)
+}
+
+// startupError renders a startup failure written to stderr before the logger
+// exists: a text error uses the English catalog because service logs are English
+// and there is no request language yet.
+func startupError(err error) string {
+	if textErr, ok := errors.AsType[*text.Error](err); ok {
+		return textErr.ErrorIn(text.English)
+	}
+	return err.Error()
 }
 
 // browseURL turns a listen address into a URL a human can open.

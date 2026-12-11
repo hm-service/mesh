@@ -82,24 +82,24 @@ func (v *Verifier) Client(ctx context.Context, platform string, in Request) (Art
 	}
 	sha, manifest, err := fetchClientPackage(ctx, v.fetch, in.URL)
 	if err != nil {
-		return Artifact{}, errors.New(text.Format(text.AppClientFileUnreadable, err))
+		return Artifact{}, text.New(text.AppClientFileUnreadable, err)
 	}
 	// 清单合法域只有 signing 一份：槽位、版本、平台、文件名、摘要与必需文件
 	// 都在 ValidateManifest 里，发布路径不再自带一套字段检查。
 	if err := signing.ValidateManifest(manifest.Slot, manifest.Platform, manifest.Version, manifest.Files); err != nil {
-		return Artifact{}, errors.New(text.Format(text.AppPackageManifestInvalid, manifestName, err))
+		return Artifact{}, text.New(text.AppPackageManifestInvalid, manifestName, err)
 	}
 	// 合法不等于它是这一份：槽位与平台还要与本次发布一致，否则控制面会把
 	// 另一台机器的版本当成这个平台的版本存下去。
 	if manifest.Slot != signing.SlotClient || manifest.Platform != platform {
-		return Artifact{}, errors.New(text.Format(text.AppPackageManifestMismatch,
-			manifestName, manifest.Slot, manifest.Platform, signing.SlotClient, platform))
+		return Artifact{}, text.New(text.AppPackageManifestMismatch,
+			manifestName, manifest.Slot, manifest.Platform, signing.SlotClient, platform)
 	}
 	// 内层签名：外层签的是「这些字节来自发布方」，清单签的是「这个文件集合来自
 	// 发布方」。启动器装之前验的就是这一份，控制面不验就等于把必然被拒的包推到
 	// 每台设备上。用的是同一把公钥、另一段签名原文（MESH4）。
 	if !signing.VerifyManifest(v.key, manifest.Slot, manifest.Platform, manifest.Version, manifest.Files, manifest.Signature) {
-		return Artifact{}, errors.New(text.Format(text.AppPackageManifestUnsigned, manifestName))
+		return Artifact{}, text.New(text.AppPackageManifestUnsigned, manifestName)
 	}
 	// 验签放在摘要算完之后：签名覆盖的是服务端刚下载到的那些字节的摘要，
 	// 而不是管理员在表单里填的那个。包在传输中被换掉时，这里对不上。
@@ -121,7 +121,7 @@ func (v *Verifier) Launcher(ctx context.Context, platform string, in Request) (A
 	}
 	sha, version, err := fetchLauncher(ctx, v.fetch, in.URL)
 	if err != nil {
-		return Artifact{}, errors.New(text.Format(text.AppLauncherFileUnreadable, err))
+		return Artifact{}, text.New(text.AppLauncherFileUnreadable, err)
 	}
 	if err := v.verifySignature(signing.SlotLauncher, platform, version, sha, in.Signature); err != nil {
 		return Artifact{}, err

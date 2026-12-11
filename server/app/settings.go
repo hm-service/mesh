@@ -18,18 +18,6 @@ import (
 // rule, not a verification one: notes never reach a package.
 const maxAppNotesRunes = 2000
 
-// ValidationError is a rejected admin input carrying the text the page shows.
-type ValidationError struct {
-	Message string
-}
-
-func (e *ValidationError) Error() string { return e.Message }
-
-// invalid 记下一条已经渲染好的拒绝说明：文案由 text 给出，这里不再格式化。
-func invalid(message string) error {
-	return &ValidationError{Message: message}
-}
-
 // 模板存储：单个文件的读取、恢复内置与原子更新。模板不是发布工件，和
 // Publish 没有共同的提交点。
 
@@ -129,7 +117,7 @@ func (a *App) Publish(ctx context.Context, in PublishInput) error {
 	}
 	// 平台是这次发布的共同前提，有发布输入时只判一次。
 	if !signing.ValidPlatform(in.Platform) {
-		return invalid(text.Get(text.AppPlatformInvalid))
+		return text.New(text.AppPlatformInvalid)
 	}
 	// 验证的资源额度按请求算：两个槽位共用同一份，超限按可重试的容量状态返回。
 	// 排队没有用——等待中的请求仍然占着管理面的并发槽位，而它等的就是内存。
@@ -147,7 +135,7 @@ func (a *App) Publish(ctx context.Context, in PublishInput) error {
 		signature := strings.TrimSpace(in.Client.Signature)
 		notes := strings.TrimSpace(in.Client.Notes)
 		if utf8.RuneCountInString(notes) > maxAppNotesRunes {
-			return invalid(text.Format(text.AppNotesTooLong, maxAppNotesRunes))
+			return text.New(text.AppNotesTooLong, maxAppNotesRunes)
 		}
 		verified, err := a.publisher.Client(ctx, in.Platform, publish.Request{URL: url, Signature: signature})
 		if err != nil {
@@ -155,7 +143,7 @@ func (a *App) Publish(ctx context.Context, in PublishInput) error {
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return ctxErr
 			}
-			return invalid(err.Error())
+			return err
 		}
 		client = &db.ClientSlot{
 			URL:        url,
@@ -174,7 +162,7 @@ func (a *App) Publish(ctx context.Context, in PublishInput) error {
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return ctxErr
 			}
-			return invalid(err.Error())
+			return err
 		}
 		launcher = &db.LauncherSlot{
 			URL:       url,
@@ -191,7 +179,7 @@ func (a *App) Publish(ctx context.Context, in PublishInput) error {
 // ClearRelease removes every slot published for platform.
 func (a *App) ClearRelease(platform string) error {
 	if !signing.ValidPlatform(platform) {
-		return invalid(text.Get(text.AppPlatformInvalid))
+		return text.New(text.AppPlatformInvalid)
 	}
 	return a.database.DeleteRelease(platform)
 }
@@ -199,7 +187,7 @@ func (a *App) ClearRelease(platform string) error {
 // ClearLauncher removes only the launcher slot published for platform.
 func (a *App) ClearLauncher(platform string) error {
 	if !signing.ValidPlatform(platform) {
-		return invalid(text.Get(text.AppPlatformInvalid))
+		return text.New(text.AppPlatformInvalid)
 	}
 	return a.database.ClearLauncher(platform)
 }

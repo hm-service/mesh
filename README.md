@@ -41,7 +41,7 @@ flowchart LR
 | 工具 | 版本来源 | 用途 |
 | --- | --- | --- |
 | Rust | `client/rust-toolchain.toml`（1.100.1） | 客户端、启动器 |
-| Go | `server/go.mod`（1.27.4） | 控制面、`signpkg` |
+| Go | `server/go.mod`（1.27.5） | 控制面、`signpkg` |
 | Node、pnpm | 版本钉在 `.github/workflows/` | 两端前端 |
 | musl-gcc | 发行版包 | Linux 静态客户端与内核 |
 | NSIS 3 | 自行安装 | Windows 安装包 |
@@ -59,8 +59,11 @@ cd .. && cargo build --release -p mesh-client -p mesh-launcher
 控制面：
 
 ```bash
-cd server && just build   # 前端 + 交叉编译到 server/.dist/
-cd server && just run     # 本机运行，DATA_DIR 默认 server/.data
+cd server/frontend && pnpm install --frozen-lockfile && pnpm build
+cd .. && for arch in amd64 arm64; do CGO_ENABLED=0 GOOS=linux GOARCH=$arch \
+    go build -ldflags="-w -s -X main.version=2026.12.11-1" -trimpath \
+    -o dist/mesh-server-linux-$arch .; done   # 产物在 server/dist/
+DATA_DIR=./.data PORT=8080 go run .   # 本机运行，状态落在 server/.data
 ```
 
 mini 内核的构建需要 protoc 与 VC-LTL/YY-Thunks，步骤见
@@ -72,7 +75,9 @@ mini 内核的构建需要 protoc 与 VC-LTL/YY-Thunks，步骤见
 ```bash
 cd client
 cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test --all
-cd server && just check
+cd server && test -z "$(gofmt -l .)" && go vet ./... && go test ./... -count=1 && \
+    go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...
+cd server/frontend && pnpm install --frozen-lockfile && pnpm run format:check && pnpm run lint && pnpm typecheck
 ```
 
 push 触发 `ci`（上述客户端检查）与 `build-server-image`（多架构镜像，推 GHCR 与阿里云 ACR）。

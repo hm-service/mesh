@@ -2,6 +2,7 @@
 package api
 
 import (
+	"errors"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"mesh-server/core"
 	"mesh-server/httpx"
 	"mesh-server/logbuf"
+	"mesh-server/text"
 )
 
 // sessionTTL is how long one issued credential lives.
@@ -249,7 +251,8 @@ func (s *Server) surface(routes func(mux *http.ServeMux, register routeRegistrar
 	routes(mux, register)
 	// Anything else, with or without a method, is a miss.
 	mux.HandleFunc("/", handleNotFound)
-	return s.withObservability(mux)
+	// 语言协商在所有路由外面：每个响应都带 Content-Language 与 Vary。
+	return s.withObservability(withLanguage(mux))
 }
 
 // admin guards an endpoint with the bearer credential.
@@ -279,6 +282,20 @@ const codeBusy = "busy"
 func writeBusy(w http.ResponseWriter) {
 	w.Header().Set("Retry-After", "1")
 	httpx.WriteError(w, http.StatusServiceUnavailable, codeBusy)
+}
+
+// writeValidationError answers a rejected admin input: the business layer returns
+// an error carrying an id and its arguments, and this is the only place that
+// renders it into a detail, in the request's language. Any other error is a
+// server failure and is logged instead of becoming a 400.
+func (s *Server) writeValidationError(w http.ResponseWriter, r *http.Request, code, operation string, err error) {
+	message, ok := errors.AsType[*text.Error](err)
+	if !ok {
+		s.logger.Error(operation, slog.Any("error", err))
+		httpx.WriteError(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	httpx.WriteErrorDetail(w, http.StatusBadRequest, code, message.ErrorIn(requestLanguage(r)))
 }
 
 func (s *Server) clientIP(r *http.Request) string {

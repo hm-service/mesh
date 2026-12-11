@@ -1,4 +1,5 @@
 // 控制台的 HTTP 客户端：请求路径与响应字段直接对应 contract/admin-api.md。
+import { t } from "./i18n";
 export type NodeIdentity = "formal" | "credential";
 
 export interface DeviceSummary {
@@ -166,17 +167,17 @@ export class ApiError extends Error {
 }
 
 function describe(status: number, code: string): string {
-  if (status === 401) return "登录已失效，请重新登录";
-  if (code === "device_limit") return "设备数量已达上限（200）";
-  if (code === "pubkey_in_use") return "该公钥已被另一台设备占用";
-  if (code === "invalid_token") return "令牌无效或已过期";
-  if (code === "not_found") return "设备不存在";
-  if (code === "group_not_found") return "分组不存在";
-  if (code === "formal_node") return "正式节点不使用凭据";
-  if (code === "credential_channel_unconfigured") return "控制面未配置凭据签发通道";
-  if (code === "busy") return "服务繁忙，请稍后重试";
-  if (status === 400) return "请求内容不合法";
-  return "请求失败（HTTP " + status + "）";
+  if (status === 401) return t("api.login_expired");
+  if (code === "device_limit") return t("api.device_limit");
+  if (code === "pubkey_in_use") return t("api.pubkey_in_use");
+  if (code === "invalid_token") return t("api.invalid_token");
+  if (code === "not_found") return t("api.not_found");
+  if (code === "group_not_found") return t("api.group_not_found");
+  if (code === "formal_node") return t("api.formal_node");
+  if (code === "credential_channel_unconfigured") return t("api.credential_channel_unconfigured");
+  if (code === "busy") return t("api.busy");
+  if (status === 400) return t("api.bad_request");
+  return t("api.failed", { status });
 }
 
 /**

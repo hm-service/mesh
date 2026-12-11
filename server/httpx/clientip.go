@@ -1,7 +1,6 @@
 package httpx
 
 import (
-	"errors"
 	"net"
 	"net/http"
 	"net/netip"
@@ -30,7 +29,7 @@ func ParsePrefixes(spec string) ([]netip.Prefix, error) {
 		}
 		addr, err := netip.ParseAddr(item)
 		if err != nil {
-			return nil, errors.New(text.Format(text.HTTPXAddressInvalid, item))
+			return nil, text.New(text.HTTPXAddressInvalid, item)
 		}
 		out = append(out, netip.PrefixFrom(addr, addr.BitLen()))
 	}

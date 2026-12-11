@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
+import { t } from "../i18n";
 
 const props = defineProps<{
   name: string;
@@ -26,7 +27,7 @@ const emit = defineEmits<{
 }>();
 
 const initial = computed(() =>
-  props.pinned ? "未" : props.name.trim().slice(0, 1).toUpperCase() || "?",
+  props.pinned ? t("device.ungrouped_initial") : props.name.trim().slice(0, 1).toUpperCase() || "?",
 );
 const input = ref<HTMLInputElement | null>(null);
 
@@ -46,7 +47,13 @@ watch(
 <template>
   <header class="group-head">
     <span v-if="pinned" class="group-handle-spacer" aria-hidden="true" />
-    <span v-else class="group-handle" data-group-handle title="拖动调整分组顺序" aria-hidden="true">
+    <span
+      v-else
+      class="group-handle"
+      data-group-handle
+      :title="t('device.group.drag_hint')"
+      aria-hidden="true"
+    >
       <svg viewBox="0 0 8 14" fill="currentColor" aria-hidden="true">
         <circle cx="2" cy="2" r="1.3" />
         <circle cx="6" cy="2" r="1.3" />
@@ -68,14 +75,18 @@ watch(
       class="group-toggle"
       type="button"
       :aria-expanded="collapsed ? 'false' : 'true'"
-      :title="collapsed ? '展开分组' : '收起分组'"
+      :title="collapsed ? t('device.group.expand') : t('device.group.collapse')"
       @click="emit('toggle')"
     >
       <span class="group-name">{{ name }}</span>
-      <span class="group-count">{{ count }} 台</span>
-      <span v-if="online" class="group-stat"><i class="lamp full" />{{ online }} 在线</span>
-      <span v-if="offline" class="group-stat is-off"><i class="lamp" />{{ offline }} 离线</span>
-      <span v-if="!count" class="group-empty-tag">空</span>
+      <span class="group-count">{{ t("device.group.count", { count }) }}</span>
+      <span v-if="online" class="group-stat"
+        ><i class="lamp full" />{{ t("device.group.online", { count: online }) }}</span
+      >
+      <span v-if="offline" class="group-stat is-off"
+        ><i class="lamp" />{{ t("device.group.offline", { count: offline }) }}</span
+      >
+      <span v-if="!count" class="group-empty-tag">{{ t("device.group.empty") }}</span>
       <span class="group-chev" aria-hidden="true">
         <svg
           class="chev"
@@ -98,7 +109,7 @@ watch(
       type="text"
       maxlength="64"
       autocomplete="off"
-      aria-label="分组名称"
+      :aria-label="t('device.group.name')"
       @keydown.enter.prevent="emit('submit')"
       @keydown.esc.stop="emit('cancel')"
       @blur="emit('submit')"
@@ -106,13 +117,21 @@ watch(
 
     <div class="group-actions">
       <template v-if="confirming">
-        <span class="group-confirm">删除后组内设备回到未分组</span>
-        <button class="ghost danger" type="button" @click="emit('confirmRemove')">确认删除</button>
-        <button class="ghost" type="button" @click="emit('cancelRemove')">取消</button>
+        <span class="group-confirm">{{ t("device.group.delete_hint") }}</span>
+        <button class="ghost danger" type="button" @click="emit('confirmRemove')">
+          {{ t("common.confirm_delete") }}
+        </button>
+        <button class="ghost" type="button" @click="emit('cancelRemove')">
+          {{ t("common.cancel") }}
+        </button>
       </template>
       <template v-else-if="!pinned">
-        <button class="ghost" type="button" @click="emit('rename')">改名</button>
-        <button class="ghost danger" type="button" @click="emit('remove')">删除</button>
+        <button class="ghost" type="button" @click="emit('rename')">
+          {{ t("common.rename") }}
+        </button>
+        <button class="ghost danger" type="button" @click="emit('remove')">
+          {{ t("common.delete") }}
+        </button>
       </template>
     </div>
   </header>

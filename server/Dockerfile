@@ -20,11 +20,14 @@ RUN pnpm build
 # ==========================================
 # 第二阶段：构建 Go 二进制
 # ==========================================
-# 同样钉 digest；tag 里的 alpine 变体会随上游重发漂移。
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
+# 同样钉 digest；tag 里的 alpine 变体会随上游重发漂移。查法同上：Hub 的 tag
+# 接口 `/v2/repositories/library/golang/tags/<tag>` 的 `digest`。
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS builder
 
 ARG TARGETOS
 ARG TARGETARCH
+# 版本由构建参数注入，默认 dev；写进启动日志，镜像里查得到自己跑的是哪一版。
+ARG VERSION=dev
 
 # CGO_ENABLED=0：纯静态链接，运行时不需要 libc
 ENV CGO_ENABLED=0
@@ -41,8 +44,9 @@ RUN go mod download
 COPY . .
 COPY --from=frontend /build/frontend/dist ./frontend/dist
 
-# -ldflags="-w -s"：移除调试信息与符号表；-trimpath 去掉构建机路径
-RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -ldflags="-w -s" -trimpath -o mesh-server .
+# -ldflags="-w -s"：移除调试信息与符号表；-X main.version 注入版本；-trimpath 去掉构建机路径
+RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
+    go build -ldflags="-w -s -X main.version=${VERSION}" -trimpath -o mesh-server .
 
 # ==========================================
 # 第三阶段：取 easytier-cli

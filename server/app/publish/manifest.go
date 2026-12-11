@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"path"
 	"sort"
@@ -73,7 +72,7 @@ func readPackageManifest(ctx context.Context, r io.Reader) (packageManifest, err
 		zstd.WithDecoderMaxMemory(decoderMaxMemory),
 	)
 	if err != nil {
-		return packageManifest{}, fmt.Errorf("%s：%w", text.Get(text.AppDecompressFailed), err)
+		return packageManifest{}, text.Wrap(text.AppDecompressFailed, err)
 	}
 	defer zr.Close()
 	tr := tar.NewReader(zr)
@@ -89,7 +88,7 @@ func readPackageManifest(ctx context.Context, r io.Reader) (packageManifest, err
 		hdr, err := tr.Next()
 		if errors.Is(err, io.EOF) {
 			if !found {
-				return packageManifest{}, errors.New(text.Format(text.AppManifestMissing, manifestName))
+				return packageManifest{}, text.New(text.AppManifestMissing, manifestName)
 			}
 			if err := checkPackageFiles(manifest.Files, digests); err != nil {
 				return packageManifest{}, err
@@ -97,43 +96,43 @@ func readPackageManifest(ctx context.Context, r io.Reader) (packageManifest, err
 			return manifest, nil
 		}
 		if err != nil {
-			return packageManifest{}, fmt.Errorf("%s：%w", text.Get(text.AppPackageReadFailed), err)
+			return packageManifest{}, text.Wrap(text.AppPackageReadFailed, err)
 		}
 		// 清单缺失时这里会把整个包扫一遍，所以工作量必须在扫描时就有上限。
 		entries++
 		if entries > maxPackageEntries {
-			return packageManifest{}, errors.New(text.Format(text.AppPackageTooManyEntries, maxPackageEntries))
+			return packageManifest{}, text.New(text.AppPackageTooManyEntries, maxPackageEntries)
 		}
 		if hdr.Size > 0 {
 			unpacked += hdr.Size
 			if unpacked > maxUnpackedBytes {
-				return packageManifest{}, errors.New(text.Format(text.AppPackageTooLarge, maxUnpackedBytes))
+				return packageManifest{}, text.New(text.AppPackageTooLarge, maxUnpackedBytes)
 			}
 		}
 		// 启动器解包时只接受普通文件，符号链接、目录与设备节点一律拒绝。发布阶段
 		// 不判这一条，收下的就是目标端必然拒绝安装的包。
 		if hdr.Typeflag != tar.TypeReg {
-			return packageManifest{}, errors.New(text.Format(text.AppPackageFileNotRegular, hdr.Name))
+			return packageManifest{}, text.New(text.AppPackageFileNotRegular, hdr.Name)
 		}
 		name := path.Clean(hdr.Name)
 		// 只认已规范化的普通文件名：带 ./ 或 .. 的条目在解包端会落到别的路径上，
 		// 清单里的名字代表不了它。
 		if hdr.Name != name {
-			return packageManifest{}, errors.New(text.Format(text.AppPackageFileUnexpected, hdr.Name))
+			return packageManifest{}, text.New(text.AppPackageFileUnexpected, hdr.Name)
 		}
 		if name == manifestName {
 			if found {
-				return packageManifest{}, errors.New(text.Format(text.AppPackageFileDuplicate, manifestName))
+				return packageManifest{}, text.New(text.AppPackageFileDuplicate, manifestName)
 			}
 			raw, err := io.ReadAll(io.LimitReader(tr, maxManifestBytes+1))
 			if err != nil {
-				return packageManifest{}, fmt.Errorf("%s：%w", text.Format(text.AppManifestReadFailed, manifestName), err)
+				return packageManifest{}, text.Wrap(text.AppManifestReadFailed, err, manifestName)
 			}
 			if len(raw) > maxManifestBytes {
-				return packageManifest{}, errors.New(text.Format(text.AppManifestTooLarge, manifestName, maxManifestBytes))
+				return packageManifest{}, text.New(text.AppManifestTooLarge, manifestName, maxManifestBytes)
 			}
 			if err := json.Unmarshal(raw, &manifest); err != nil {
-				return packageManifest{}, fmt.Errorf("%s：%w", text.Format(text.AppManifestParseFailed, manifestName), err)
+				return packageManifest{}, text.Wrap(text.AppManifestParseFailed, err, manifestName)
 			}
 			found = true
 			continue
@@ -142,10 +141,10 @@ func readPackageManifest(ctx context.Context, r io.Reader) (packageManifest, err
 		// 那一份，也发现不了截断。
 		sum := sha256.New()
 		if _, err := io.Copy(sum, tr); err != nil {
-			return packageManifest{}, fmt.Errorf("%s：%w", text.Get(text.AppPackageReadFailed), err)
+			return packageManifest{}, text.Wrap(text.AppPackageReadFailed, err)
 		}
 		if _, duplicate := digests[name]; duplicate {
-			return packageManifest{}, errors.New(text.Format(text.AppPackageFileDuplicate, name))
+			return packageManifest{}, text.New(text.AppPackageFileDuplicate, name)
 		}
 		digests[name] = hex.EncodeToString(sum.Sum(nil))
 	}
@@ -172,11 +171,11 @@ func checkPackageFiles(want, got map[string]string) error {
 		actual, present := got[name]
 		switch {
 		case !present:
-			return errors.New(text.Format(text.AppPackageFileMissing, name))
+			return text.New(text.AppPackageFileMissing, name)
 		case !listed:
-			return errors.New(text.Format(text.AppPackageFileUnexpected, name))
+			return text.New(text.AppPackageFileUnexpected, name)
 		case !strings.EqualFold(expected, actual):
-			return errors.New(text.Format(text.AppPackageFileMismatch, name))
+			return text.New(text.AppPackageFileMismatch, name)
 		}
 	}
 	return nil

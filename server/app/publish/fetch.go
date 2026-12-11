@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -56,7 +55,7 @@ func NewFetchClient(allow []netip.Prefix) *http.Client {
 		},
 		CheckRedirect: func(_ *http.Request, via []*http.Request) error {
 			if len(via) >= maxFetchRedirects {
-				return errors.New(text.Format(text.AppRedirectLimit, maxFetchRedirects))
+				return text.New(text.AppRedirectLimit, maxFetchRedirects)
 			}
 			return nil
 		},
@@ -71,7 +70,7 @@ func dialGuard(allow []netip.Prefix) func(network, address string, c syscall.Raw
 	return func(_, address string, _ syscall.RawConn) error {
 		addrPort, err := netip.ParseAddrPort(address)
 		if err != nil {
-			return fmt.Errorf("%s：%w", text.Format(text.AppDialAddressInvalid, address), err)
+			return text.Wrap(text.AppDialAddressInvalid, err, address)
 		}
 		addr := addrPort.Addr().Unmap()
 		if !addr.IsValid() || addr.IsUnspecified() || addr.IsLoopback() || addr.IsPrivate() ||
@@ -81,7 +80,7 @@ func dialGuard(allow []netip.Prefix) func(network, address string, c syscall.Raw
 					return nil
 				}
 			}
-			return errors.New(text.Format(text.AppDialAddressBlocked, addr))
+			return text.New(text.AppDialAddressBlocked, addr)
 		}
 		return nil
 	}
@@ -107,7 +106,7 @@ func openDownload(ctx context.Context, client *http.Client, rawURL string) (io.R
 	}
 	if res.ContentLength > maxReleaseBytes {
 		_ = res.Body.Close()
-		return nil, 0, errors.New(text.Get(text.AppFileTooLarge))
+		return nil, 0, text.New(text.AppFileTooLarge)
 	}
 	return res.Body, res.ContentLength, nil
 }
@@ -129,11 +128,11 @@ func fetchLauncher(ctx context.Context, client *http.Client, rawURL string) (sha
 		return "", "", err
 	}
 	if len(raw) > maxLauncherBytes {
-		return "", "", errors.New(text.Get(text.AppFileTooLarge))
+		return "", "", text.New(text.AppFileTooLarge)
 	}
 	version = launcherVersion(raw)
 	if version == "" {
-		return "", "", errors.New(text.Get(text.AppLauncherVersionMissing))
+		return "", "", text.New(text.AppLauncherVersionMissing)
 	}
 	return hex.EncodeToString(sum.Sum(nil)), version, nil
 }
@@ -187,7 +186,7 @@ func fetchClientPackage(ctx context.Context, client *http.Client, rawURL string)
 		return "", packageManifest{}, err
 	}
 	if counted.n > maxReleaseBytes {
-		return "", packageManifest{}, errors.New(text.Get(text.AppFileTooLarge))
+		return "", packageManifest{}, text.New(text.AppFileTooLarge)
 	}
 	return hex.EncodeToString(sum.Sum(nil)), manifest, nil
 }

@@ -25,6 +25,10 @@ const (
 	templateName = "peer.default.toml"
 )
 
+// databaseFiles are DATA_DIR's database and the sidecars SQLite opens beside it
+// in WAL mode. The sidecars may not exist yet and are therefore best-effort.
+var databaseFiles = []string{databaseName, databaseName + "-wal", databaseName + "-shm"}
+
 // Options carries the injectable parts of the environment.
 type Options struct {
 	// Now is the clock used for tokens, timestamps and status; tests replace it.
@@ -92,6 +96,10 @@ func Open(dataDir string, opts Options) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := tightenDatabasePermissions(dataDir); err != nil {
+		_ = database.Close()
+		return nil, err
+	}
 	releaseKey := opts.ReleasePublicKey
 	if releaseKey == nil {
 		releaseKey = signing.DefaultPublicKey()
@@ -139,11 +147,37 @@ func (a *App) Probe(ctx context.Context) error {
 	if !info.IsDir() {
 		return fmt.Errorf("data directory %s is not a directory", a.dataDir)
 	}
-	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o700 {
-		return fmt.Errorf("data directory permissions are %04o, want 0700", info.Mode().Perm())
+	if runtime.GOOS != "windows" {
+		if info.Mode().Perm() != 0o700 {
+			return fmt.Errorf("data directory permissions are %04o, want 0700", info.Mode().Perm())
+		}
+		databaseInfo, err := os.Stat(filepath.Join(a.dataDir, databaseName))
+		if err != nil {
+			return fmt.Errorf("stat database: %w", err)
+		}
+		if databaseInfo.Mode().Perm() != 0o600 {
+			return fmt.Errorf("database permissions are %04o, want 0600", databaseInfo.Mode().Perm())
+		}
 	}
 	if err := a.database.Probe(ctx); err != nil {
 		return fmt.Errorf("database probe: %w", err)
+	}
+	return nil
+}
+
+// tightenDatabasePermissions restricts DATA_DIR's database files to 0600:
+// SQLite creates them with the process umask, and the file holds devices,
+// credentials and release signatures. A sidecar that is not there yet is
+// skipped; SQLite creates it after startup.
+func tightenDatabasePermissions(dataDir string) error {
+	for _, name := range databaseFiles {
+		path := filepath.Join(dataDir, name)
+		if err := os.Chmod(path, 0o600); err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return fmt.Errorf("tighten %s: %w", name, err)
+		}
 	}
 	return nil
 }

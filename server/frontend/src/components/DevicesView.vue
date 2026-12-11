@@ -5,6 +5,7 @@ import { api, ApiError, type DevicePlacement, type DeviceSummary, type GroupView
 import DeviceDetail from "./DeviceDetail.vue";
 import DeviceGroupHead from "./DeviceGroupHead.vue";
 import DeviceRow from "./DeviceRow.vue";
+import { t } from "../i18n";
 
 const props = defineProps<{ devices: DeviceSummary[]; groups: GroupView[] }>();
 const emit = defineEmits<{
@@ -86,7 +87,7 @@ const sections = computed<Section[]>(() => {
       offline: devices.filter((device) => device.status === "offline").length,
     };
   };
-  return [build(0, "未分组"), ...groups.map((group) => build(group.id, group.name))];
+  return [build(0, t("device.ungrouped")), ...groups.map((group) => build(group.id, group.name))];
 });
 
 const pinned = computed<Section>(() => sections.value[0]!);
@@ -172,6 +173,9 @@ function mountSortables() {
         scrollFn: autoScroll,
         onStart: (event) => {
           dragging.value = true;
+          document
+            .querySelector<HTMLElement>(".drag-ghost")
+            ?.setAttribute("data-hint", t("device.drop_hint"));
           // 展开的详情块是拖拽项的兄弟节点，拖起来只会碍事：一开始拖就收起。
           expandedId.value = null;
           dragOrigin = {
@@ -422,7 +426,12 @@ async function saveLayout(layout: DevicePlacement[]) {
       emit("unauthorized");
       return;
     }
-    emit("toast", "排序未保存", err instanceof Error ? err.message : "请重试", "err");
+    emit(
+      "toast",
+      t("device.sort_failed"),
+      err instanceof Error ? err.message : t("common.please_retry"),
+      "err",
+    );
   } finally {
     busy.value = false;
   }
@@ -470,7 +479,7 @@ async function saveGroupOrder(order: number[]) {
     );
   } catch (err) {
     localGroups.value = snapshot;
-    reportError(err, "分组顺序未保存");
+    reportError(err, t("device.group.order_failed"));
   } finally {
     busy.value = false;
   }
@@ -531,7 +540,7 @@ async function createGroup() {
     creatingGroup.value = false;
     emit("refresh");
   } catch (err) {
-    reportError(err, "创建分组失败");
+    reportError(err, t("device.group.create_failed"));
   }
 }
 
@@ -550,7 +559,7 @@ async function submitRename(section: Section) {
     await api.updateGroup(section.id, { name });
     emit("refresh");
   } catch (err) {
-    reportError(err, "分组改名失败");
+    reportError(err, t("device.group.rename_failed"));
   }
 }
 
@@ -560,7 +569,7 @@ async function removeGroup(section: Section) {
     confirmingGroup.value = null;
     emit("refresh");
   } catch (err) {
-    reportError(err, "删除分组失败");
+    reportError(err, t("device.group.delete_failed"));
   }
 }
 
@@ -591,37 +600,46 @@ onBeforeUnmount(() => {
   <section class="page devices-page">
     <div class="page-head">
       <div>
-        <h1 class="page-title">设备</h1>
-        <div class="page-sub">心跳与 mesh 可达分开判定</div>
+        <h1 class="page-title">{{ t("device.title") }}</h1>
+        <div class="page-sub">{{ t("device.subtitle") }}</div>
       </div>
       <div class="page-actions">
-        <button class="btn" type="button" title="立即刷新设备列表" @click="emit('refresh')">
-          刷新
+        <button
+          class="btn"
+          type="button"
+          :title="t('device.refresh_hint')"
+          @click="emit('refresh')"
+        >
+          {{ t("common.refresh") }}
         </button>
-        <button class="primary" type="button" @click="emit('create')">新建设备</button>
+        <button class="primary" type="button" @click="emit('create')">
+          {{ t("device.create") }}
+        </button>
       </div>
     </div>
 
     <div class="metrics">
       <div>
-        <span class="metric-k">设备</span>
+        <span class="metric-k">{{ t("device.metrics.devices") }}</span>
         <span class="metric-v">{{ stats.total }}</span>
-        <span class="metric-n">{{ localGroups.length }} 个分组</span>
+        <span class="metric-n">{{
+          t("device.metrics.groups", { count: localGroups.length })
+        }}</span>
       </div>
       <div>
-        <span class="metric-k">在线</span>
+        <span class="metric-k">{{ t("device.metrics.online") }}</span>
         <span class="metric-v">{{ stats.online }}</span>
-        <span class="metric-n">最近 90 秒有心跳</span>
+        <span class="metric-n">{{ t("device.metrics.online_hint") }}</span>
       </div>
       <div>
-        <span class="metric-k">离线</span>
+        <span class="metric-k">{{ t("device.metrics.offline") }}</span>
         <span class="metric-v">{{ stats.offline }}</span>
-        <span class="metric-n">等待下一次心跳</span>
+        <span class="metric-n">{{ t("device.metrics.offline_hint") }}</span>
       </div>
       <div>
-        <span class="metric-k">待更新</span>
+        <span class="metric-k">{{ t("format.app_stale") }}</span>
         <span class="metric-v" :class="{ warn: stats.outdated }">{{ stats.outdated }}</span>
-        <span class="metric-n">该平台已发布新版本</span>
+        <span class="metric-n">{{ t("device.metrics.outdated_hint") }}</span>
       </div>
     </div>
 
@@ -639,8 +657,8 @@ onBeforeUnmount(() => {
         <circle cx="8" cy="11.4" r="0.5" fill="currentColor" />
       </svg>
       <div>
-        <b>当前没有在线设备</b>
-        <span>控制面最近没有收到任何心跳。确认种子节点可达，或等待下一轮心跳上报。</span>
+        <b>{{ t("device.offline_notice.title") }}</b>
+        <span>{{ t("device.offline_notice.body") }}</span>
       </div>
     </div>
 
@@ -675,7 +693,7 @@ onBeforeUnmount(() => {
                 <path d="M8 3v10M3 8h10" />
               </svg>
               <span>{{
-                dragging ? "松开，移入「" + pinned.name + "」" : "空分组，把设备拖到这里"
+                dragging ? t("device.drop_into", { name: pinned.name }) : t("device.drop_empty")
               }}</span>
             </div>
             <template v-for="device in pinned.devices" :key="device.id">
@@ -742,7 +760,7 @@ onBeforeUnmount(() => {
                   <path d="M8 3v10M3 8h10" />
                 </svg>
                 <span>{{
-                  dragging ? "松开，移入「" + section.name + "」" : "空分组，把设备拖到这里"
+                  dragging ? t("device.drop_into", { name: section.name }) : t("device.drop_empty")
                 }}</span>
               </div>
               <template v-for="device in section.devices" :key="device.id">
@@ -777,19 +795,21 @@ onBeforeUnmount(() => {
           >
             <path d="M8 3.2v9.6M3.2 8h9.6" />
           </svg>
-          新建分组
+          {{ t("device.group.create") }}
         </button>
         <form v-else class="inline-form group-add-form" @submit.prevent="createGroup">
-          <span class="group-add-label">新建分组</span>
+          <span class="group-add-label">{{ t("device.group.create") }}</span>
           <input
             v-model="newGroupName"
             type="text"
             maxlength="64"
-            placeholder="分组名称"
+            :placeholder="t('device.group.name_placeholder')"
             autocomplete="off"
           />
-          <button class="primary" type="submit" :disabled="!newGroupName.trim()">创建</button>
-          <button type="button" @click="cancelCreateGroup">取消</button>
+          <button class="primary" type="submit" :disabled="!newGroupName.trim()">
+            {{ t("common.create") }}
+          </button>
+          <button type="button" @click="cancelCreateGroup">{{ t("common.cancel") }}</button>
         </form>
       </div>
     </template>
@@ -810,11 +830,11 @@ onBeforeUnmount(() => {
           <path d="M7 7h.01M7 17h.01" />
         </svg>
       </span>
-      <h2>还没有设备</h2>
-      <p>
-        新建设备时填入客户端设置页上的「本机公钥」，再让那台设备点「保存并连接」完成登记；设备先落在「未分组」，之后拖进分组归档。
-      </p>
-      <button class="primary" type="button" @click="emit('create')">新建设备</button>
+      <h2>{{ t("device.empty_title") }}</h2>
+      <p>{{ t("device.empty_hint") }}</p>
+      <button class="primary" type="button" @click="emit('create')">
+        {{ t("device.create") }}
+      </button>
     </div>
   </section>
 </template>

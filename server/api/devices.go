@@ -338,7 +338,7 @@ func (s *Server) handleDeleteDevice(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found")
 		return
 	case errors.Is(err, app.ErrCredentialChannelUnconfigured):
-		writeCredentialChannelUnconfigured(w)
+		writeCredentialChannelUnconfigured(w, r)
 		return
 	case err != nil:
 		s.logger.Error("delete device", "error", err)
@@ -370,7 +370,7 @@ func (s *Server) handleRebindKey(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusConflict, "pubkey_in_use")
 		return
 	case errors.Is(err, app.ErrCredentialChannelUnconfigured):
-		writeCredentialChannelUnconfigured(w)
+		writeCredentialChannelUnconfigured(w, r)
 		return
 	case err != nil:
 		s.logger.Error("rebind key", "id", id, "error", err)
@@ -392,20 +392,20 @@ func (s *Server) handleIssueCredential(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusNotFound, "not_found")
 		return
 	case errors.Is(err, app.ErrFormalNode):
-		httpx.WriteErrorDetail(w, http.StatusConflict, "formal_node", text.Get(text.APIFormalNodeCredential))
+		httpx.WriteErrorDetail(w, http.StatusConflict, "formal_node", text.GetIn(requestLanguage(r), text.APIFormalNodeCredential))
 		return
 	case errors.Is(err, app.ErrCredentialChannelUnconfigured):
-		writeCredentialChannelUnconfigured(w)
+		writeCredentialChannelUnconfigured(w, r)
 		return
 	case errors.Is(err, app.ErrCredentialBudget):
 		// 预算已满不是服务端故障，也不是身份问题：等设备确认或旧凭据过期之后重试
 		// 会成功，所以是 409 而不是 500。
-		httpx.WriteErrorDetail(w, http.StatusConflict, "credential_budget", text.Get(text.APICredentialBudget))
+		httpx.WriteErrorDetail(w, http.StatusConflict, "credential_budget", text.GetIn(requestLanguage(r), text.APICredentialBudget))
 		return
 	case errors.Is(err, app.ErrSealRecipient):
 		// 槽位的公钥用不了：封不出凭据就交不出去。这是请求的前提不成立，不是服务端
 		// 故障。
-		httpx.WriteErrorDetail(w, http.StatusConflict, "device_key_unusable", text.Get(text.APIDeviceKeyUnusable))
+		httpx.WriteErrorDetail(w, http.StatusConflict, "device_key_unusable", text.GetIn(requestLanguage(r), text.APIDeviceKeyUnusable))
 		return
 	case err != nil:
 		s.logger.Error("issue credential", "id", id, "error", err)
@@ -423,7 +423,7 @@ func (s *Server) handleRevokeCredential(w http.ResponseWriter, r *http.Request) 
 	id := r.PathValue("id")
 	if err := s.app.RevokeCredential(r.Context(), id); err != nil {
 		if errors.Is(err, app.ErrCredentialChannelUnconfigured) {
-			writeCredentialChannelUnconfigured(w)
+			writeCredentialChannelUnconfigured(w, r)
 			return
 		}
 		s.logger.Error("revoke credential", "id", id, "error", err)
@@ -435,6 +435,6 @@ func (s *Server) handleRevokeCredential(w http.ResponseWriter, r *http.Request) 
 
 // writeCredentialChannelUnconfigured 回答「这台控制面没有签发通道，却要动种子
 // 上的凭据」：记录留着，种子侧那张凭据仍然有效，只能由运维手工撤销。
-func writeCredentialChannelUnconfigured(w http.ResponseWriter) {
-	httpx.WriteErrorDetail(w, http.StatusConflict, "credential_channel_unconfigured", text.Get(text.APICredentialChannelUnconfigured))
+func writeCredentialChannelUnconfigured(w http.ResponseWriter, r *http.Request) {
+	httpx.WriteErrorDetail(w, http.StatusConflict, "credential_channel_unconfigured", text.GetIn(requestLanguage(r), text.APICredentialChannelUnconfigured))
 }

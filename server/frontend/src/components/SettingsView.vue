@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue";
 import { api, ApiError, type ReleasesPayload, type ServiceGroupView } from "../api";
 import UpdatesView from "./UpdatesView.vue";
+import { t } from "../i18n";
 
 // 设置页有三个子项：EasyTier 模板、服务定义、客户端更新。前两个是本地草稿，切换不丢；
 // 客户端更新自己有取数与提交逻辑，作为组件嵌在右侧面板里。
@@ -41,14 +42,16 @@ const editorPanel = computed<EditorPanel>(() =>
   props.panel === "services" ? "services" : "template",
 );
 
-const title = computed(() => (editorPanel.value === "template" ? "EasyTier 配置模板" : "服务定义"));
+const title = computed(() =>
+  t(editorPanel.value === "template" ? "settings.panel_template" : "settings.panel_services"),
+);
 
 const facts = computed(() =>
   editorPanel.value === "template"
-    ? "TOML · DATA_DIR/peer.default.toml，缺失或空白时回退内置模板"
+    ? t("settings.facts_template")
     : count.value
-      ? "JSON · DATA_DIR/services.json · " + count.value + " 条 · hash " + hash.value
-      : "JSON · DATA_DIR/services.json · 没有清单",
+      ? t("settings.facts_services", { count: count.value, hash: hash.value })
+      : t("settings.facts_services_empty"),
 );
 
 const draft = computed(() =>
@@ -65,18 +68,18 @@ const servicesDirty = computed(() => servicesDraft.value.text !== servicesDraft.
 defineExpose({ hasDraft: () => templateDirty.value || servicesDirty.value });
 
 const stateText = computed(() => {
-  if (loadError.value) return "读取失败";
-  if (!loaded.value) return "读取中…";
-  if (dirty.value) return "未保存的改动";
+  if (loadError.value) return t("settings.state_load_failed");
+  if (!loaded.value) return t("common.loading_short");
+  if (dirty.value) return t("settings.state_dirty");
   const at = savedAt.value[editorPanel.value];
-  return at ? "已保存 · " + at : "已保存";
+  return at ? t("settings.state_saved_at", { time: at }) : t("settings.state_saved");
 });
 
 /** 三个子项的标题与说明：垂直 tab 里只放标题，说明放在右侧面板顶部。 */
-const PANELS: { id: Panel; label: string }[] = [
-  { id: "template", label: "EasyTier 配置模板" },
-  { id: "services", label: "服务定义" },
-  { id: "updates", label: "客户端更新" },
+const PANELS: { id: Panel; labelKey: string }[] = [
+  { id: "template", labelKey: "settings.panel_template" },
+  { id: "services", labelKey: "settings.panel_services" },
+  { id: "updates", labelKey: "settings.panel_updates" },
 ];
 
 function select(panel: Panel) {
@@ -113,7 +116,7 @@ onMounted(async () => {
       emit("unauthorized");
       return;
     }
-    loadError.value = err instanceof Error ? err.message : "读取设置失败";
+    loadError.value = err instanceof Error ? err.message : t("settings.load_failed");
   }
 });
 
@@ -127,7 +130,7 @@ async function save() {
     try {
       parsed = JSON.parse(servicesDraft.value.text);
     } catch {
-      errors.value.services = "不是合法的 JSON";
+      errors.value.services = t("settings.invalid_json");
       return;
     }
     if (
@@ -135,12 +138,12 @@ async function save() {
       parsed === null ||
       !Array.isArray((parsed as { groups?: unknown }).groups)
     ) {
-      errors.value.services = "顶层必须是带 groups 数组的对象";
+      errors.value.services = t("settings.invalid_shape");
       return;
     }
     body = (parsed as { groups: ServiceGroupView[] }).groups;
   } else if (!templateDraft.value.text.trim()) {
-    errors.value.template = "默认模板不能为空；留空保存不会改动现有模板。";
+    errors.value.template = t("settings.empty_template");
     return;
   }
   busy.value = true;
@@ -148,7 +151,7 @@ async function save() {
     if (name === "template") {
       const saved = await api.saveTemplate(templateDraft.value.text);
       templateDraft.value.base = templateDraft.value.text = saved.template;
-      emit("toast", "默认模板已保存", "之后新建设备与「重置为模板」都用它", "ok");
+      emit("toast", t("settings.template_saved_title"), t("settings.template_saved_message"), "ok");
     } else {
       const saved = await api.saveServices(body as ServiceGroupView[]);
       const savedForm = format(saved.groups);
@@ -157,8 +160,8 @@ async function save() {
       count.value = countOf(saved.groups);
       emit(
         "toast",
-        "服务定义已保存",
-        count.value ? "客户端下一轮心跳就会收到" : "清单已清空",
+        t("settings.services_saved_title"),
+        count.value ? t("settings.services_saved_message") : t("settings.services_cleared"),
         "ok",
       );
     }
@@ -168,7 +171,7 @@ async function save() {
       emit("unauthorized");
       return;
     }
-    errors.value[name] = err instanceof Error ? err.message : "保存失败";
+    errors.value[name] = err instanceof Error ? err.message : t("common.save_failed");
   } finally {
     busy.value = false;
   }
@@ -184,16 +187,13 @@ function revert() {
   <section class="page settings-page">
     <div class="page-head">
       <div>
-        <h1 class="page-title">设置</h1>
-        <p class="page-sub">
-          控制面的全局配置：新建设备用到的 EasyTier
-          模板、随心跳下发的服务清单，以及客户端发布的更新包。
-        </p>
+        <h1 class="page-title">{{ t("settings.title") }}</h1>
+        <p class="page-sub">{{ t("settings.subtitle") }}</p>
       </div>
     </div>
 
     <div class="settings-layout">
-      <nav class="nav-tray settings-tabs" aria-label="设置子项">
+      <nav class="nav-tray settings-tabs" :aria-label="t('settings.tabs_label')">
         <button
           v-for="item in PANELS"
           :key="item.id"
@@ -202,7 +202,7 @@ function revert() {
           type="button"
           @click="select(item.id)"
         >
-          {{ item.label }}
+          {{ t(item.labelKey) }}
           <span
             v-if="item.id === 'template' && templateDirty"
             class="sdirty"
@@ -218,7 +218,7 @@ function revert() {
 
       <div class="settings-body">
         <template v-if="panel === 'updates'">
-          <p class="hint">启动器与客户端包各自发布；客户端按自己上报的 platform 取对应工件。</p>
+          <p class="hint">{{ t("settings.updates_hint") }}</p>
           <UpdatesView
             :releases="releases"
             @saved="emit('saved', $event)"
@@ -247,9 +247,8 @@ function revert() {
               spellcheck="false"
             />
             <p v-if="editorPanel === 'template'" class="hint">
-              模板里可以写占位符，例如
-              <code v-pre>{{ IP }}</code>：新建设备时控制台把它们列成表单并预填建议值，
-              提交前必须全部填完，落库的是填好的裸配置。只影响之后的新建设备与显式重置；已建设备的配置在设备详情里单独修改。
+              {{ t("settings.template_hint_before") }}<code v-pre>{{ IP }}</code
+              >{{ t("settings.template_hint_after") }}
             </p>
             <div v-if="message" class="err">{{ message }}</div>
           </div>
@@ -258,9 +257,11 @@ function revert() {
               <span class="sdot"></span>{{ stateText }}
             </span>
             <div class="spacer"></div>
-            <button v-if="dirty" class="ghost" type="button" @click="revert">放弃改动</button>
+            <button v-if="dirty" class="ghost" type="button" @click="revert">
+              {{ t("common.discard") }}
+            </button>
             <button class="primary" type="button" :disabled="!canSave" @click="save">
-              {{ busy ? "保存中…" : "保存" }}
+              {{ busy ? t("common.saving") : t("common.save") }}
             </button>
           </footer>
         </section>

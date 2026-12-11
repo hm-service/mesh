@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { api, ApiError, type DeviceDetail, type DeviceSummary } from "../api";
 import { validateToml } from "../format";
+import { t } from "../i18n";
 import { useOverlayClose } from "../modal";
 import ConfigTemplateEditor from "./ConfigTemplateEditor.vue";
 
@@ -52,7 +53,7 @@ async function resetToTemplate() {
       emit("unauthorized");
       return;
     }
-    error.value = err instanceof Error ? err.message : "读取默认模板失败";
+    error.value = err instanceof Error ? err.message : t("config.template_load_failed");
   } finally {
     resetting.value = false;
   }
@@ -64,7 +65,7 @@ async function save() {
   const trimmed = name.value.trim();
   if (!editor.value) return;
   if (!trimmed) {
-    error.value = "请填写设备名称";
+    error.value = t("config.name_required");
     return;
   }
   // 控制面原样收下配置，所以只能在这里拦：留了占位符，设备会拿到一段坏配置。
@@ -88,13 +89,13 @@ async function save() {
       configHash: saved.configHash,
       configState: saved.configHash === props.device.lastConfigHash ? "current" : "stale",
     });
-    emit("toast", "配置已保存", "设备下一轮心跳会拉到新配置并重启 core", "ok");
+    emit("toast", t("config.saved_title"), t("config.saved_message"), "ok");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
       emit("unauthorized");
       return;
     }
-    error.value = err instanceof Error ? err.message : "保存失败";
+    error.value = err instanceof Error ? err.message : t("common.save_failed");
   } finally {
     saving.value = false;
   }
@@ -109,20 +110,20 @@ async function save() {
       aria-modal="true"
       aria-labelledby="config-dialog-title"
     >
-      <h2 id="config-dialog-title" class="dialog-title">查看与编辑配置</h2>
+      <h2 id="config-dialog-title" class="dialog-title">{{ t("config.edit_title") }}</h2>
       <div class="dialog-sub">
         {{ device.name }}<template v-if="device.hostname"> · {{ device.hostname }}</template>
       </div>
       <div class="dialog-body">
         <div class="field">
-          <label class="field-label" for="cfg-name">设备名称</label>
+          <label class="field-label" for="cfg-name">{{ t("config.device_name") }}</label>
           <input
             id="cfg-name"
             ref="nameInput"
             v-model="name"
             type="text"
             maxlength="64"
-            placeholder="例如：朋友的笔记本"
+            :placeholder="t('config.device_name_placeholder')"
             autocomplete="off"
           />
         </div>
@@ -142,7 +143,7 @@ async function save() {
               :disabled="resetting || saving"
               @click="resetToTemplate"
             >
-              {{ resetting ? "读取中…" : "重置为模板" }}
+              {{ resetting ? t("common.loading_short") : t("config.reset_template") }}
             </button>
           </template>
         </ConfigTemplateEditor>
@@ -150,9 +151,11 @@ async function save() {
         <div v-if="error" class="err">{{ error }}</div>
       </div>
       <div class="dialog-actions">
-        <button type="button" :disabled="saving" @click="emit('close')">取消</button>
+        <button type="button" :disabled="saving" @click="emit('close')">
+          {{ t("common.cancel") }}
+        </button>
         <button class="primary" type="button" :disabled="saving" @click="save">
-          {{ saving ? "保存中…" : "保存" }}
+          {{ saving ? t("common.saving") : t("common.save") }}
         </button>
       </div>
     </div>

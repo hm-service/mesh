@@ -84,7 +84,7 @@ type credentialIDMismatch struct {
 }
 
 func (e *credentialIDMismatch) Error() string {
-	return fmt.Sprintf("签发结果里的凭据 id 是 %q，请求的是 %q", e.answered, e.requested)
+	return fmt.Sprintf("credential id in the response is %q, requested %q", e.answered, e.requested)
 }
 
 // strayCredentialID 返回回答里那个与请求不同、形状可用的 id。撤销会把 id 原样放进
@@ -137,7 +137,7 @@ func (c *credentialIssuer) issue(ctx context.Context, id string, ttl time.Durati
 		Expiry string `json:"expiry_unix"`
 	}
 	if err := json.Unmarshal(out, &raw); err != nil {
-		return issuedSecret{}, fmt.Errorf("%s：%w", text.Get(text.AppCredentialParseFailed), err)
+		return issuedSecret{}, text.Wrap(text.AppCredentialParseFailed, err)
 	}
 	if raw.ID != id {
 		return issuedSecret{}, &credentialIDMismatch{requested: id, answered: raw.ID}
@@ -146,17 +146,17 @@ func (c *credentialIssuer) issue(ctx context.Context, id string, ttl time.Durati
 	// 它的 core 起不来，而那时控制面已经把这张凭据记成已签发了。
 	secret, err := base64.StdEncoding.DecodeString(strings.TrimSpace(raw.Secret))
 	if err != nil || len(secret) != credentialSecretBytes {
-		return issuedSecret{}, errors.New(text.Get(text.AppCredentialIncomplete))
+		return issuedSecret{}, text.New(text.AppCredentialIncomplete)
 	}
 	expiry, err := strconv.ParseInt(strings.TrimSpace(raw.Expiry), 10, 64)
 	if err != nil {
-		return issuedSecret{}, errors.New(text.Get(text.AppCredentialIncomplete))
+		return issuedSecret{}, text.New(text.AppCredentialIncomplete)
 	}
 	// 有效期是请求的一部分：种子被要求签 ttl，回答只能落在这个期限附近。两端时钟
 	// 允许 ClockSkew 的偏差；更短、更长或已经过期都不是这次请求的结果。
 	want := now.Add(ttl)
 	if expiry < want.Add(-core.ClockSkew).Unix() || expiry > want.Add(core.ClockSkew).Unix() {
-		return issuedSecret{}, fmt.Errorf("签发结果的有效期 %d 不在请求的 %d 附近（±%s）", expiry, want.Unix(), core.ClockSkew)
+		return issuedSecret{}, fmt.Errorf("credential expiry %d is not near the requested %d (±%s)", expiry, want.Unix(), core.ClockSkew)
 	}
 	return issuedSecret{secret: secret, expiry: expiry}, nil
 }
@@ -191,13 +191,13 @@ func (c *credentialIssuer) run(ctx context.Context, args ...string) ([]byte, err
 			msg = err.Error()
 		}
 		if stderr.truncated {
-			return nil, errors.New(text.Format(text.AppCLIFailedTruncated, msg))
+			return nil, text.New(text.AppCLIFailedTruncated, msg)
 		}
-		return nil, errors.New(text.Format(text.AppCLIFailed, msg))
+		return nil, text.New(text.AppCLIFailed, msg)
 	}
 	if stdout.truncated {
 		// 剪短的 stdout 解析不出答案，也不是「答案不完整」：说清楚它超了预算。
-		return nil, errors.New(text.Format(text.AppCLIOutputTooLarge, credentialCLIOutputLimit))
+		return nil, text.New(text.AppCLIOutputTooLarge, credentialCLIOutputLimit)
 	}
 	return stdout.Bytes(), nil
 }

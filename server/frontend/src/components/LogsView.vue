@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { api, ApiError } from "../api";
 import { filterLogs, parseLogLine, type LogEntry, type LogLevelFilter } from "../logformat";
 import { Sequence } from "../sequence";
+import { locale, t } from "../i18n";
 
 const emit = defineEmits<{
   unauthorized: [];
@@ -13,10 +14,10 @@ const POLL_MS = 5000;
 // 一次取 200 行：与面板可见的行数一致，后端缓存是 1024 行。
 const LIMIT = 200;
 
-const LEVELS: { id: LogLevelFilter; label: string }[] = [
-  { id: "all", label: "全部" },
-  { id: "warn", label: "警告以上" },
-  { id: "error", label: "仅错误" },
+const LEVELS: { id: LogLevelFilter; labelKey: string }[] = [
+  { id: "all", labelKey: "log.level_all" },
+  { id: "warn", labelKey: "log.level_warn" },
+  { id: "error", labelKey: "log.level_error" },
 ];
 
 const entries = ref<LogEntry[]>([]);
@@ -49,8 +50,8 @@ async function load(manual = false): Promise<void> {
       emit("unauthorized");
       return;
     }
-    errorText.value = err instanceof Error ? err.message : "读取日志失败";
-    if (manual) emit("toast", "刷新失败", errorText.value, "err");
+    errorText.value = err instanceof Error ? err.message : t("log.load_failed");
+    if (manual) emit("toast", t("common.refresh_failed"), errorText.value, "err");
   } finally {
     if (manual) busy.value = false;
   }
@@ -129,7 +130,7 @@ function levelClass(entry: LogEntry): string {
 }
 
 function tickClock(): void {
-  clock.value = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+  clock.value = new Date().toLocaleTimeString(locale(), { hour12: false });
 }
 
 onMounted(() => {
@@ -157,23 +158,25 @@ onBeforeUnmount(() => {
           :class="{ on: level === item.id }"
           @click="level = item.id"
         >
-          {{ item.label }}<span class="n">{{ counts[item.id] }}</span>
+          {{ t(item.labelKey) }}<span class="n">{{ counts[item.id] }}</span>
         </button>
       </div>
       <input
         v-model="query"
         class="q"
         type="search"
-        placeholder="过滤日志内容"
+        :placeholder="t('log.filter_placeholder')"
         autocomplete="off"
         spellcheck="false"
       />
       <span v-if="errorText" class="err-text">{{ errorText }}</span>
       <span class="grow" />
-      <button class="btn" type="button" :disabled="busy" @click="refresh">刷新</button>
+      <button class="btn" type="button" :disabled="busy" @click="refresh">
+        {{ t("common.refresh") }}
+      </button>
       <button class="btn follow" type="button" :class="{ on: following }" @click="pinBottom">
         <i class="lamp" :class="following ? 'full' : 'none'" />{{
-          following ? "跟随中" : "回到最新"
+          following ? t("log.following") : t("log.pin")
         }}
       </button>
     </div>
@@ -185,19 +188,19 @@ onBeforeUnmount(() => {
         <span class="ltx">{{ entry.text }}</span>
       </div>
       <div v-if="!shown.length" class="empty">
-        <strong>{{ entries.length ? "没有匹配的日志" : "暂无日志" }}</strong>
-        <span v-if="entries.length">换个关键词，或把级别切回「全部」。</span>
+        <strong>{{ entries.length ? t("log.empty_filtered") : t("log.empty") }}</strong>
+        <span v-if="entries.length">{{ t("log.empty_filtered_hint") }}</span>
       </div>
     </div>
 
     <footer class="foot">
-      <span class="tnum">共 {{ shown.length }} 行</span>
+      <span class="tnum">{{ t("log.total", { count: shown.length }) }}</span>
       <template v-if="entries.length !== shown.length">
         <span class="dim">·</span>
-        <span class="tnum">筛自 {{ entries.length }}</span>
+        <span class="tnum">{{ t("log.filtered_from", { count: entries.length }) }}</span>
       </template>
       <span class="dim">·</span>
-      <span>本进程最近 1024 行 · 每 5 秒自动刷新</span>
+      <span>{{ t("log.footer_hint") }}</span>
       <span class="grow" />
       <span class="dim tnum">{{ clock }}</span>
     </footer>

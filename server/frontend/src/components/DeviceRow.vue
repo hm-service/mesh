@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import type { DeviceSummary } from "../api";
 import { nowSec } from "../clock";
+import { t } from "../i18n";
 import {
   configStateClass,
   configStateText,
@@ -18,10 +19,12 @@ const emit = defineEmits<{ open: [id: string] }>();
 
 // 从未心跳的设备没有主机名，副标题只能说明「从未连接」，不能显示 1970 年的时间。
 const seen = computed(() =>
-  props.device.lastSeenAt ? relTime(props.device.lastSeenAt, nowSec.value) : "从未连接",
+  props.device.lastSeenAt
+    ? relTime(props.device.lastSeenAt, nowSec.value)
+    : t("format.never_connected"),
 );
 const machine = computed(
-  () => props.device.hostname || (props.device.lastSeenAt ? "—" : "从未连接"),
+  () => props.device.hostname || (props.device.lastSeenAt ? "—" : t("format.never_connected")),
 );
 // 一个灯说明合成结果：绿=控制面与节点都通，红=只通一半，灰=都不通。
 const link = computed(() => connectionState(props.device));
@@ -29,8 +32,8 @@ const linkHint = computed(() => connectionHint(props.device, seen.value));
 // 上行是设备当前跑的版本，下行点明能升到哪一版；没有可更新版本时整块只剩一行。
 const currentVersion = computed(() => {
   if (props.device.lastAppVersion) return props.device.lastAppVersion;
-  if (props.device.appVersion) return "未上报";
-  if (props.device.lastPlatform) return "未发布";
+  if (props.device.appVersion) return t("format.not_reported");
+  if (props.device.lastPlatform) return t("format.not_released");
   return "—";
 });
 const updateTo = computed(() => {
@@ -49,7 +52,7 @@ const updateTo = computed(() => {
     role="button"
     tabindex="0"
     :aria-expanded="expanded ? 'true' : 'false'"
-    :aria-label="'查看 ' + device.name + ' 的详情'"
+    :aria-label="t('device.row.open_hint', { name: device.name })"
     :data-device-id="device.id"
     @click="emit('open', device.id)"
     @keydown.enter.prevent="emit('open', device.id)"
@@ -58,7 +61,7 @@ const updateTo = computed(() => {
     <span
       class="drag-handle"
       data-device-handle
-      title="拖动到其它分组"
+      :title="t('device.row.drag_hint')"
       aria-hidden="true"
       @click.stop
     >
@@ -75,38 +78,44 @@ const updateTo = computed(() => {
     <div class="cell name">
       <div class="name-line">
         <span class="nm" :title="device.name">{{ device.name }}</span>
-        <span v-if="device.identity === 'formal'" class="tag accent">正式</span>
-        <span v-else-if="device.identity === ''" class="tag danger">配置错误</span>
+        <span v-if="device.identity === 'formal'" class="tag accent">{{
+          t("device.row.formal")
+        }}</span>
+        <span v-else-if="device.identity === ''" class="tag danger">{{
+          t("device.row.config_error")
+        }}</span>
       </div>
       <span class="sub" :title="machine">{{ machine }}</span>
     </div>
 
-    <div class="cell addr" data-label="地址">
+    <div class="cell addr" :data-label="t('device.row.label_address')">
       <span class="mono">{{ meshAddress(device) }}</span>
     </div>
 
-    <div class="cell live" data-label="状态" :title="linkHint">
+    <div class="cell live" :data-label="t('device.row.label_state')" :title="linkHint">
       <span :class="connectionDotClass(link)" />
       <span>{{ connectionText(link) }}</span>
     </div>
 
-    <div class="cell" data-label="配置">
+    <div class="cell" :data-label="t('device.row.label_config')">
       <span :class="configStateClass(device.configState)">{{
         configStateText(device.configState)
       }}</span>
     </div>
 
-    <div class="cell app" data-label="版本">
+    <div class="cell app" :data-label="t('device.row.label_version')">
       <div class="version-line">
         <span class="version" :class="{ 'is-empty': !device.lastAppVersion }">{{
           currentVersion
         }}</span>
-        <span v-if="updateTo" class="tag warn">待更新</span>
+        <span v-if="updateTo" class="tag warn">{{ t("format.app_stale") }}</span>
       </div>
-      <span v-if="updateTo" class="update-to">可更新到 {{ updateTo }}</span>
+      <span v-if="updateTo" class="update-to">{{
+        t("device.row.update_to", { version: updateTo })
+      }}</span>
     </div>
 
-    <div class="cell seen" data-label="最后在线">{{ seen }}</div>
+    <div class="cell seen" :data-label="t('device.row.label_seen')">{{ seen }}</div>
 
     <div class="cell go" :class="{ open: expanded }" aria-hidden="true">
       <span class="go-btn">

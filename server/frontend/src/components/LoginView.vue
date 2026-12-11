@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import BrandMark from "./BrandMark.vue";
+import { t } from "../i18n";
 
 const props = defineProps<{ error: string; busy: boolean }>();
 const emit = defineEmits<{ submit: [token: string] }>();
@@ -18,15 +19,17 @@ function onSubmit() {
     <form class="login" @submit.prevent="onSubmit">
       <div class="brand">
         <BrandMark :size="22" />
-        Mesh <small>控制面</small>
+        Mesh <small>{{ t("app.console") }}</small>
       </div>
-      <h1>管理员登录</h1>
-      <p class="hint">输入部署时设置的 <code>AUTH_TOKEN</code>。</p>
-      <label for="token">访问令牌</label>
+      <h1>{{ t("login.title") }}</h1>
+      <p class="hint">
+        {{ t("login.hint_before") }}<code>AUTH_TOKEN</code>{{ t("login.hint_after") }}
+      </p>
+      <label for="token">{{ t("login.token") }}</label>
       <input id="token" v-model="token" type="password" autocomplete="off" required />
       <div v-if="error" class="err">{{ error }}</div>
       <button class="primary" type="submit" :disabled="busy">
-        {{ busy ? "登录中…" : "登录" }}
+        {{ busy ? t("login.submitting") : t("login.submit") }}
       </button>
     </form>
   </main>

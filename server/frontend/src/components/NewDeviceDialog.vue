@@ -4,6 +4,7 @@ import { api, ApiError } from "../api";
 import { validateToml } from "../format";
 import { useOverlayClose } from "../modal";
 import { nextFreeAddress } from "../template";
+import { t } from "../i18n";
 import ConfigTemplateEditor from "./ConfigTemplateEditor.vue";
 
 // devices 是控制台已经在手上的设备列表：建议地址与撞车提示都从它算，不再另开接口。
@@ -60,7 +61,8 @@ async function loadTemplate() {
       emit("unauthorized");
       return;
     }
-    templateError.value = err instanceof ApiError ? err.message : "读取默认模板失败，请重试";
+    templateError.value =
+      err instanceof ApiError ? err.message : t("device.new.template_load_failed");
   }
 }
 
@@ -77,11 +79,11 @@ async function submit() {
   error.value = "";
   const trimmed = name.value.trim();
   if (!templateReady.value || !editor.value) {
-    error.value = "还没有读到默认模板，请重试";
+    error.value = t("device.new.template_not_ready");
     return;
   }
   if (!trimmed) {
-    error.value = "请填写设备名称";
+    error.value = t("config.name_required");
     return;
   }
   const built = editor.value.buildConfig();
@@ -96,7 +98,7 @@ async function submit() {
   }
   const key = pubkey.value.trim();
   if (!isDeviceKey(key)) {
-    error.value = "公钥形状不对：应为客户端设置页上那串 44 字符的 base64";
+    error.value = t("device.new.key_invalid");
     return;
   }
   busy.value = true;
@@ -104,14 +106,14 @@ async function submit() {
     const created = await api.createDevice(trimmed, built.config, key);
     address.value = created.ipv4 ?? "";
     locked.value = true;
-    emit("toast", "设备已创建", trimmed, "ok");
+    emit("toast", t("device.new.created_title"), trimmed, "ok");
     emit("created");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
       emit("unauthorized");
       return;
     }
-    error.value = err instanceof Error ? err.message : "创建失败";
+    error.value = err instanceof Error ? err.message : t("common.create_failed");
   } finally {
     busy.value = false;
   }
@@ -131,37 +133,35 @@ function isDeviceKey(raw: string): boolean {
       aria-modal="true"
       aria-labelledby="new-device-title"
     >
-      <h2 id="new-device-title" class="dialog-title">新建设备</h2>
-      <p class="dialog-sub">
-        配置由默认模板预填。设备绑定到这把公钥；设备第一次登记后从心跳取配置。
-      </p>
+      <h2 id="new-device-title" class="dialog-title">{{ t("device.create") }}</h2>
+      <p class="dialog-sub">{{ t("device.new.subtitle") }}</p>
       <div class="dialog-body">
         <div class="field">
-          <label class="field-label" for="new-device-name">设备名称</label>
+          <label class="field-label" for="new-device-name">{{ t("config.device_name") }}</label>
           <input
             id="new-device-name"
             ref="nameInput"
             v-model="name"
             type="text"
             maxlength="64"
-            placeholder="例如：朋友的笔记本"
+            :placeholder="t('config.device_name_placeholder')"
             autocomplete="off"
             :disabled="locked"
           />
         </div>
 
         <div class="field">
-          <label class="field-label" for="new-device-key">设备公钥</label>
+          <label class="field-label" for="new-device-key">{{ t("device.new.pubkey_label") }}</label>
           <input
             id="new-device-key"
             v-model="pubkey"
             type="text"
-            placeholder="客户端设置页「本机公钥」，44 字符 base64"
+            :placeholder="t('device.new.pubkey_placeholder')"
             autocomplete="off"
             spellcheck="false"
             :disabled="locked"
           />
-          <span class="hint">谁持有对应私钥，谁就能登记这个设备。</span>
+          <span class="hint">{{ t("device.new.pubkey_hint") }}</span>
         </div>
 
         <ConfigTemplateEditor
@@ -176,20 +176,24 @@ function isDeviceKey(raw: string): boolean {
 
         <div v-if="templateError" class="err">
           {{ templateError }}
-          <button class="ghost" type="button" @click="loadTemplate">重试</button>
+          <button class="ghost" type="button" @click="loadTemplate">{{ t("common.retry") }}</button>
         </div>
         <div v-if="locked" class="key-box">
           <div class="key-label">
-            已创建<template v-if="address"
-              >，地址 <code>{{ address }}</code></template
-            >：到那台设备的设置页点「保存并连接」，它用这把钥匙登记之后就开始工作。
+            <template v-if="address">
+              {{ t("device.new.created_address_prefix") }}<code>{{ address }}</code
+              >{{ t("device.new.created_suffix") }}
+            </template>
+            <template v-else
+              >{{ t("device.new.created_prefix") }}{{ t("device.new.created_suffix") }}</template
+            >
           </div>
         </div>
         <div v-if="error" class="err">{{ error }}</div>
       </div>
       <div class="dialog-actions">
         <button type="button" :disabled="busy" @click="emit('close')">
-          {{ locked ? "关闭" : "取消" }}
+          {{ locked ? t("common.close") : t("common.cancel") }}
         </button>
         <button
           v-if="!locked"
@@ -198,7 +202,7 @@ function isDeviceKey(raw: string): boolean {
           :disabled="busy || !templateReady"
           @click="submit"
         >
-          {{ busy ? "创建中…" : "创建设备" }}
+          {{ busy ? t("common.creating") : t("device.create") }}
         </button>
       </div>
     </div>

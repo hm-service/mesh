@@ -236,7 +236,7 @@ func (a *App) issueLocked(ctx context.Context, device db.Device, state *credenti
 	// 显示共用 ConfigFactsOf。
 	facts, err := ConfigFactsOf(device.ConfigTOML)
 	if err != nil {
-		return CredentialDelivery{}, fmt.Errorf("%s: %w", text.Get(text.AppConfigUnreadable), err)
+		return CredentialDelivery{}, text.Wrap(text.AppConfigUnreadable, err)
 	}
 	if facts.Identity == IdentityFormal {
 		return CredentialDelivery{}, ErrFormalNode
@@ -262,7 +262,7 @@ func (a *App) issueLocked(ctx context.Context, device db.Device, state *credenti
 		// id 也返回成功，所以这一步是幂等的。撤不掉就把意图行留着——删除设备或下次
 		// 收敛时会再按 id 撤一次。
 		if cleanupErr := a.compensateIssue(ctx, device, id, strayCredentialID(err)); cleanupErr != nil {
-			return CredentialDelivery{}, fmt.Errorf("%w (cleanup: %v)", err, cleanupErr)
+			return CredentialDelivery{}, text.Wrap(text.AppCredentialCleanupFailed, cleanupErr, err)
 		}
 		return CredentialDelivery{}, err
 	}
@@ -272,7 +272,7 @@ func (a *App) issueLocked(ctx context.Context, device db.Device, state *credenti
 	sealed, err := sealToDevice(device.Pubkey, issued.secret)
 	if err != nil {
 		if cleanupErr := a.compensateIssue(ctx, device, id, ""); cleanupErr != nil {
-			return CredentialDelivery{}, fmt.Errorf("%w (cleanup: %v)", err, cleanupErr)
+			return CredentialDelivery{}, text.Wrap(text.AppCredentialCleanupFailed, cleanupErr, err)
 		}
 		return CredentialDelivery{}, err
 	}
@@ -305,7 +305,7 @@ func (a *App) compensateIssue(ctx context.Context, device db.Device, own, stray 
 	if stray != "" {
 		now := a.now()
 		if err := a.database.BeginCredential(stray, device.PublicID, now.Unix(), now.Add(credentialIntentTTL).Unix()); err != nil {
-			claimErr = fmt.Errorf("答复里的凭据 %s 不属于设备 %s: %w", stray, device.PublicID, err)
+			claimErr = fmt.Errorf("credential %s in the response does not belong to device %s: %w", stray, device.PublicID, err)
 		} else {
 			ids = append(ids, stray)
 		}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from "vue";
 import { api, ApiError, type ReleaseView, type ReleasesPayload } from "../api";
+import { t } from "../i18n";
 
 const props = defineProps<{ releases: ReleasesPayload | null }>();
 const emit = defineEmits<{
@@ -97,7 +98,7 @@ watch(
 
 function launcherLine(platform: string): string {
   const value = releaseOf(platform);
-  if (!value || !value.launcherVersion) return "尚未发布";
+  if (!value || !value.launcherVersion) return t("updates.not_published");
   const parts = [value.launcherVersion];
   if (value.launcherUrl) parts.push(value.launcherUrl);
   return parts.join(" · ");
@@ -105,10 +106,10 @@ function launcherLine(platform: string): string {
 
 function clientLine(platform: string): string {
   const value = releaseOf(platform);
-  if (!value || !value.appVersion) return "尚未发布";
+  if (!value || !value.appVersion) return t("updates.not_published");
   const parts = [value.appVersion];
   if (value.appUrl) parts.push(value.appUrl);
-  parts.push(value.autoUpdate ? "自动安装" : "手动安装");
+  parts.push(t(value.autoUpdate ? "updates.install_auto" : "updates.install_manual"));
   return parts.join(" · ");
 }
 
@@ -117,13 +118,13 @@ function fail(slot: SlotDraft, err: unknown) {
     emit("unauthorized");
     return;
   }
-  slot.error = err instanceof Error ? err.message : "操作失败";
+  slot.error = err instanceof Error ? err.message : t("common.action_failed");
 }
 
 /** requireURL 校验下载地址，错误写回该槽位。 */
 function requireURL(slot: SlotDraft): boolean {
   if (!slot.url.trim()) {
-    slot.error = "请填写下载地址";
+    slot.error = t("updates.url_required");
     return false;
   }
   return true;
@@ -136,7 +137,7 @@ function requireURL(slot: SlotDraft): boolean {
 function requireSignature(slot: SlotDraft): boolean {
   const value = slot.signature.trim().toLowerCase();
   if (!/^[0-9a-f]{128}$/.test(value)) {
-    slot.error = "发布签名必须是 128 位十六进制（64 字节 Ed25519 签名）";
+    slot.error = t("updates.signature_invalid");
     return false;
   }
   slot.signature = value;
@@ -150,7 +151,7 @@ async function saveLauncher(platform: string) {
   if (!requireURL(draft)) return;
   if (!requireSignature(draft)) return;
   draft.busy = true;
-  draft.hint = "正在解析远程文件…（服务端下载、读出启动器版本并计算 sha256，最长约 60 秒）";
+  draft.hint = t("updates.parsing_launcher");
   try {
     // 版本号不从表单取：服务端从二进制里的版本标记读出。
     const saved = await api.publishRelease({
@@ -161,7 +162,12 @@ async function saveLauncher(platform: string) {
     emit("saved", saved);
     reset(platform, saved);
     const version = releaseIn(saved, platform)?.launcherVersion ?? "";
-    emit("toast", "启动器已发布", version ? platform + " " + version : platform, "ok");
+    emit(
+      "toast",
+      t("updates.launcher_published"),
+      version ? platform + " " + version : platform,
+      "ok",
+    );
   } catch (err) {
     fail(draft, err);
   } finally {
@@ -177,7 +183,7 @@ async function saveClient(platform: string) {
   if (!requireURL(draft)) return;
   if (!requireSignature(draft)) return;
   draft.busy = true;
-  draft.hint = "正在解析远程文件…（服务端下载、读出包内版本并计算 sha256，最长约 60 秒）";
+  draft.hint = t("updates.parsing_client");
   try {
     // 版本号不从表单取：服务端从包内 version.json 读出，这里只回显它。
     const saved = await api.publishRelease({
@@ -190,7 +196,12 @@ async function saveClient(platform: string) {
     emit("saved", saved);
     reset(platform, saved);
     const version = releaseIn(saved, platform)?.appVersion ?? "";
-    emit("toast", "客户端包已发布", version ? platform + " " + version : platform, "ok");
+    emit(
+      "toast",
+      t("updates.client_published"),
+      version ? platform + " " + version : platform,
+      "ok",
+    );
   } catch (err) {
     fail(draft, err);
   } finally {
@@ -209,7 +220,7 @@ async function clearLauncher(platform: string) {
     const saved = await api.deleteRelease(platform, "launcher");
     emit("saved", saved);
     reset(platform, saved);
-    emit("toast", "已清除该平台的启动器", platform, "ok");
+    emit("toast", t("updates.launcher_cleared"), platform, "ok");
   } catch (err) {
     fail(draft, err);
   } finally {
@@ -227,7 +238,7 @@ async function clearPlatform(platform: string) {
     const saved = await api.deleteRelease(platform);
     emit("saved", saved);
     reset(platform, saved);
-    emit("toast", "已清除该平台的两个槽位", platform, "ok");
+    emit("toast", t("updates.platform_cleared"), platform, "ok");
   } catch (err) {
     fail(draft, err);
   } finally {
@@ -239,28 +250,30 @@ async function clearPlatform(platform: string) {
 <template>
   <div v-if="!releases" class="notice warn">
     <div>
-      <b>发布状态还没有取到</b>
-      <span>可能正在读取或上一次读取失败；下面的状态与表单按空处理，先重试再填写。</span>
+      <b>{{ t("updates.no_status_title") }}</b>
+      <span>{{ t("updates.no_status_body") }}</span>
     </div>
-    <button class="ghost" type="button" @click="emit('refresh')">重试</button>
+    <button class="ghost" type="button" @click="emit('refresh')">{{ t("common.retry") }}</button>
   </div>
   <div class="updates-grid">
     <section v-for="platform in platforms" :key="platform" class="section">
       <header>
         <span class="platform-name">{{ platform }}</span>
-        <span class="end">{{ releaseOf(platform) ? "已发布" : "尚未发布" }}</span>
+        <span class="end">{{
+          releaseOf(platform) ? t("updates.published") : t("updates.not_published")
+        }}</span>
       </header>
 
       <div class="slot">
         <div class="slot-head">
-          <span class="slot-title">启动器</span>
+          <span class="slot-title">{{ t("updates.launcher") }}</span>
           <span class="slot-state" :title="launcherLine(platform)">{{
             launcherLine(platform)
           }}</span>
         </div>
         <div class="form-grid">
           <div class="field full">
-            <label :for="platform + '-launcher-url'">下载地址</label>
+            <label :for="platform + '-launcher-url'">{{ t("updates.download_url") }}</label>
             <input
               :id="platform + '-launcher-url'"
               v-model="drafts[platform]!.launcher.url"
@@ -268,22 +281,20 @@ async function clearPlatform(platform: string) {
               placeholder="https://…/mesh.exe"
               autocomplete="off"
             />
-            <span class="hint">版本号不在这里填：服务端从启动器二进制里的版本标记读出。</span>
+            <span class="hint">{{ t("updates.launcher_version_hint") }}</span>
           </div>
           <div class="field full">
-            <label :for="platform + '-launcher-signature'">发布签名</label>
+            <label :for="platform + '-launcher-signature'">{{ t("updates.signature") }}</label>
             <input
               :id="platform + '-launcher-signature'"
               v-model="drafts[platform]!.launcher.signature"
               type="text"
               maxlength="128"
-              placeholder="128 位十六进制"
+              :placeholder="t('updates.signature_placeholder')"
               autocomplete="off"
               spellcheck="false"
             />
-            <span class="hint"
-              >用发布私钥签出 MESH3 签名，服务端会重新下载同一份文件再对一遍。</span
-            >
+            <span class="hint">{{ t("updates.launcher_signature_hint") }}</span>
           </div>
         </div>
         <div v-if="drafts[platform]!.launcher.hint" class="hint">
@@ -299,7 +310,7 @@ async function clearPlatform(platform: string) {
             :disabled="drafts[platform]!.launcher.busy"
             @click="saveLauncher(platform)"
           >
-            {{ drafts[platform]!.launcher.busy ? "解析中…" : "保存" }}
+            {{ drafts[platform]!.launcher.busy ? t("common.resolving") : t("common.save") }}
           </button>
           <button
             v-if="releaseOf(platform)?.launcherVersion"
@@ -308,19 +319,19 @@ async function clearPlatform(platform: string) {
             :disabled="drafts[platform]!.launcher.busy"
             @click="clearLauncher(platform)"
           >
-            清除启动器
+            {{ t("updates.clear_launcher") }}
           </button>
         </div>
       </div>
 
       <div class="slot">
         <div class="slot-head">
-          <span class="slot-title">客户端包</span>
+          <span class="slot-title">{{ t("updates.client_package") }}</span>
           <span class="slot-state" :title="clientLine(platform)">{{ clientLine(platform) }}</span>
         </div>
         <div class="form-grid">
           <div class="field full">
-            <label :for="platform + '-url'">下载地址</label>
+            <label :for="platform + '-url'">{{ t("updates.download_url") }}</label>
             <input
               :id="platform + '-url'"
               v-model="drafts[platform]!.client.url"
@@ -328,28 +339,23 @@ async function clearPlatform(platform: string) {
               placeholder="https://…/mesh-client.tar.zst"
               autocomplete="off"
             />
-            <span class="hint"
-              >版本号不在这里填：服务端从包内 version.json 读出，发布后按它比较设备版本。</span
-            >
+            <span class="hint">{{ t("updates.client_version_hint") }}</span>
           </div>
           <div class="field full">
-            <label :for="platform + '-app-signature'">发布签名</label>
+            <label :for="platform + '-app-signature'">{{ t("updates.signature") }}</label>
             <input
               :id="platform + '-app-signature'"
               v-model="drafts[platform]!.client.signature"
               type="text"
               maxlength="128"
-              placeholder="128 位十六进制"
+              :placeholder="t('updates.signature_placeholder')"
               autocomplete="off"
               spellcheck="false"
             />
-            <span class="hint"
-              >签的是包内 version.json 声明的版本与服务端算出的摘要；用发布私钥签出 MESH3
-              签名，服务端会重新下载同一份文件再对一遍。</span
-            >
+            <span class="hint">{{ t("updates.client_signature_hint") }}</span>
           </div>
           <div class="field full">
-            <label :for="platform + '-notes'">说明（可选，随更新下发给客户端）</label>
+            <label :for="platform + '-notes'">{{ t("updates.notes") }}</label>
             <textarea
               :id="platform + '-notes'"
               v-model="drafts[platform]!.client.notes"
@@ -365,7 +371,7 @@ async function clearPlatform(platform: string) {
                 v-model="drafts[platform]!.client.autoUpdate"
                 type="checkbox"
               />
-              <span>客户端收到这个版本后自动安装（不勾选则只提示，等用户手动确认）</span>
+              <span>{{ t("updates.auto_update") }}</span>
             </label>
           </div>
         </div>
@@ -382,17 +388,17 @@ async function clearPlatform(platform: string) {
             :disabled="drafts[platform]!.client.busy"
             @click="saveClient(platform)"
           >
-            {{ drafts[platform]!.client.busy ? "解析中…" : "保存" }}
+            {{ drafts[platform]!.client.busy ? t("common.resolving") : t("common.save") }}
           </button>
           <button
             v-if="releaseOf(platform)"
             class="danger"
             type="button"
-            title="同时清除该平台的启动器槽位"
+            :title="t('updates.clear_launcher_hint')"
             :disabled="drafts[platform]!.client.busy"
             @click="clearPlatform(platform)"
           >
-            清除该平台
+            {{ t("updates.clear_platform") }}
           </button>
         </div>
       </div>

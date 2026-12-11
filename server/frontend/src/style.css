@@ -866,7 +866,7 @@ textarea {
   visibility: hidden;
 }
 .drag-ghost::after {
-  content: "放到这里";
+  content: attr(data-hint);
   position: absolute;
   inset: 0;
   display: flex;

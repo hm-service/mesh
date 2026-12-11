@@ -4,6 +4,7 @@ import BrandMark from "./BrandMark.vue";
 import NavIcon from "./NavIcon.vue";
 import type { DeviceSummary } from "../api";
 import type { Page } from "../router";
+import { t } from "../i18n";
 
 // 左侧导航：品牌、三块页面、退出动作。侧栏只回答「旁边有哪些页」——设备数、在线数、
 // 网段这些控制面事实在主区里（设备页的指标行与列表），不在这里再抄一份。
@@ -25,9 +26,9 @@ interface NavItem {
 }
 
 const items = computed<NavItem[]>(() => [
-  { id: "device", label: "设备", count: String(total.value) },
-  { id: "log", label: "日志" },
-  { id: "config", label: "设置" },
+  { id: "device", label: t("nav.device"), count: String(total.value) },
+  { id: "log", label: t("nav.log") },
+  { id: "config", label: t("nav.config") },
 ]);
 </script>
 
@@ -36,10 +37,10 @@ const items = computed<NavItem[]>(() => [
     <div class="rail-brand">
       <BrandMark :size="24" />
       <span class="name">Mesh</span>
-      <small>控制面</small>
+      <small>{{ t("app.console") }}</small>
     </div>
 
-    <nav class="rail-list" aria-label="主导航">
+    <nav class="rail-list" :aria-label="t('nav.label')">
       <button
         v-for="item in items"
         :key="item.id"
@@ -63,9 +64,11 @@ const items = computed<NavItem[]>(() => [
           <path d="M13.4 4.8H6.6A1.8 1.8 0 0 0 4.8 6.6v10.8a1.8 1.8 0 0 0 1.8 1.8h6.8" />
           <path d="M17.2 8.8 20.4 12l-3.2 3.2M20.4 12H10.6" />
         </svg>
-        <span class="lbl">退出登录</span>
+        <span class="lbl">{{ t("nav.logout") }}</span>
       </button>
-      <div class="meta">{{ refreshedAt ? "刷新于 " + refreshedAt : "尚未取到设备" }}</div>
+      <div class="meta">
+        {{ refreshedAt ? t("nav.refreshed_at", { time: refreshedAt }) : t("nav.not_loaded") }}
+      </div>
     </div>
   </aside>
 </template>

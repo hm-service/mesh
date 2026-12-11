@@ -5,6 +5,8 @@
 // 里的字面量读回表单值、换回占位符。这是控制台里唯一「针对 easytier 做具体实现」的
 // 地方——加一种新协议，就在这里加一行 FIELDS。
 
+import { t } from "./i18n";
+
 /**
  * FIELDS 是认识的占位符及其展示元数据；不认识的 key 只能在「配置文件」里手填。
  * literal 是同一个字段写在裸配置里的样子：只认这一种写法，匹配不到就当作读不出来，
@@ -57,10 +59,10 @@ export function applyTemplate(content: string, values: Record<string, string>): 
       return parts.join("");
     }
     const close = rest.indexOf("}}", open + 2);
-    if (close < 0) throw new Error("配置模板里有一个没配对的 {{，请补上 }} 或删掉它");
+    if (close < 0) throw new Error(t("template.unmatched_brace"));
     const key = rest.slice(open + 2, close).trim();
     const value = values[key];
-    if (value === undefined) throw new Error("配置模板里的占位符 {{ " + key + " }} 没有值");
+    if (value === undefined) throw new Error(t("template.missing_value", { key }));
     parts.push(rest.slice(0, open), value);
     rest = rest.slice(close + 2);
   }
@@ -176,5 +178,5 @@ export function fieldWarning(
   const host = hostAddress(value);
   if (host === "") return "";
   const owner = devices.find((device) => hostAddress(device.ipv4) === host);
-  return owner ? "这个地址已经被 " + owner.name + " 使用" : "";
+  return owner ? t("template.address_in_use", { name: owner.name }) : "";
 }

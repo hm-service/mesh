@@ -8,16 +8,25 @@ EasyTier 控制面：设备台账、配置下发、客户端发布与心跳判�
 ## 开发
 
 ```bash
-just check        # gofmt + go vet + go test + 前端类型检查
-just build        # 交叉编译 linux/amd64 与 linux/arm64 到 .dist/
-just run          # 本地起一份，DATA_DIR=.data，PORT=8080
+# 检查：gofmt 门禁、go vet、golangci-lint、测试与前端 lint/格式/类型
+test -z "$(gofmt -l .)" && go vet ./... && go test ./... -count=1
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...
+(cd frontend && pnpm install --frozen-lockfile && pnpm run format:check && pnpm run lint && pnpm typecheck)
+
+# 构建：前端产物嵌入二进制，再交叉编译 linux/amd64 与 linux/arm64 到 dist/
+(cd frontend && pnpm install --frozen-lockfile && pnpm build)
+for arch in amd64 arm64; do CGO_ENABLED=0 GOOS=linux GOARCH=$arch \
+    go build -ldflags="-w -s -X main.version=2026.12.11-1" -trimpath -o dist/mesh-server-linux-$arch .; done
+
+# 本地运行：DATA_DIR=.data，PORT=8080
+DATA_DIR=./.data PORT=8080 go run .
 ```
+
+`-X main.version=<版本>` 注入的版本写进启动日志；本地不注入时为 `dev`，镜像由 `VERSION` 构建参数注入。
 
 前端在 `frontend/`：`pnpm dev` 起 Vite（`/api` 代理到管理面 `127.0.0.1:8081`），`pnpm build` 产出 `frontend/dist`，
 再由根目录 `web.go` 的 `//go:embed all:frontend/dist` 打进二进制。管理面默认不监听，调前端时要显式给出两个端口：
-`PORT=8080 ADMIN_PORT=8081 just run`。
-
-Windows 上跑 `just` 需要一个 bash（Git Bash 即可），`stop` 等 recipe 依赖 Linux 的 `ss`/`/proc`。
+`DATA_DIR=./.data PORT=8080 ADMIN_PORT=8081 go run .`。
 
 ## 部署参考
 

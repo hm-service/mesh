@@ -4,6 +4,18 @@
 
 请求体上限为 1 MiB。需要请求体的接口只接收单个 JSON 对象，无法解码或含未声明字段时返回 `400 invalid_request`。
 
+## 语言协商
+
+响应文案的语言由请求头 `Accept-Language` 决定：主语言子标签 `zh` 取简体中文、`en` 取英文，`Content-Language` 写对应的 `zh-cn`、`en-us`；缺省中文。
+
+1. 逐个语言标签比较 `q` 值，取 `q` 最大的一项；`q` 相同时取请求中靠前的一项。`q` 缺省为 `1`，`q=0` 表示不接受。
+2. 标签按主语言子标签匹配：`zh-CN`、`zh-Hans-CN` 归 `zh-cn`，`en-US`、`en-GB` 归 `en-us`，`*` 取缺省中文。
+3. 没有可匹配项——未带该头，或只列出不支持的语言——使用中文。
+
+所有响应都带 `Content-Language` 与 `Vary: Accept-Language`，2xx、4xx、5xx 及静态资源一致；静态资源与控制台页面的内容本身不随语言变化。
+
+语言影响响应里的错误说明（`detail`）：业务层只返回文案 id 与参数，HTTP 层在统一出口按协商结果渲染，`invalid_argument`、`invalid_service` 的 `detail` 因此随 `Accept-Language` 变化。设备投影中的 `configError` 是配置解析器给出的原文，不翻译。见[文案与 text id](../i18n.md)。
+
 ## 建立会话
 
 `POST /api/auth` 接收 `{token}`。口令校验通过时返回 `200` 与 `{accessToken, expiresAt}`，其中 `expiresAt` 为 Unix 秒。口令不符返回 `401 invalid_token`，会话无效或过期时管理 API 返回 `401 unauthorized`。会话格式与失效条件见[会话](server.md#会话)。

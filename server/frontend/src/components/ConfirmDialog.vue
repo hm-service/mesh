@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useOverlayClose } from "../modal";
+import { t } from "../i18n";
 
 const props = defineProps<{
   title: string;
@@ -39,7 +40,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
       </div>
       <div class="dialog-actions">
         <button ref="cancelButton" type="button" :disabled="busy" @click="emit('cancel')">
-          取消
+          {{ t("common.cancel") }}
         </button>
         <button
           :class="danger ? 'danger solid' : 'primary'"
@@ -47,7 +48,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
           :disabled="busy"
           @click="emit('confirm')"
         >
-          {{ busy ? "处理中…" : confirmLabel }}
+          {{ busy ? t("common.processing") : confirmLabel }}
         </button>
       </div>
     </div>

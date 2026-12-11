@@ -1,7 +1,6 @@
 package publish
 
 import (
-	"errors"
 	"net/url"
 	"unicode/utf8"
 
@@ -16,14 +15,14 @@ const maxAppURLRunes = 2048
 // http(s) URL. slot is the field prefix ("app" or "launcher").
 func validateSlotURL(slot, rawURL string) error {
 	if rawURL == "" {
-		return errors.New(text.Format(text.AppSlotURLRequired, slot))
+		return text.New(text.AppSlotURLRequired, slot)
 	}
 	if utf8.RuneCountInString(rawURL) > maxAppURLRunes {
-		return errors.New(text.Format(text.AppSlotURLTooLong, slot, maxAppURLRunes))
+		return text.New(text.AppSlotURLTooLong, slot, maxAppURLRunes)
 	}
 	u, err := url.Parse(rawURL)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return errors.New(text.Format(text.AppSlotURLInvalid, slot))
+		return text.New(text.AppSlotURLInvalid, slot)
 	}
 	return nil
 }
@@ -34,10 +33,10 @@ func validateSlotURL(slot, rawURL string) error {
 // is a waste of their time and of the file server's bandwidth.
 func checkReleaseSignatureShape(slot, signature string) error {
 	if signature == "" {
-		return errors.New(text.Format(text.AppReleaseSignatureMissing, slot))
+		return text.New(text.AppReleaseSignatureMissing, slot)
 	}
 	if !signing.ValidShape(signature) {
-		return errors.New(text.Format(text.AppReleaseSignatureMalformed, slot))
+		return text.New(text.AppReleaseSignatureMalformed, slot)
 	}
 	return nil
 }
@@ -55,7 +54,7 @@ func (v *Verifier) verifySignature(slot, platform, version, sha256, signature st
 		return err
 	}
 	if !signing.Verify(v.key, slot, platform, version, sha256, signature) {
-		return errors.New(text.Format(text.AppReleaseSignatureInvalid, slot))
+		return text.New(text.AppReleaseSignatureInvalid, slot)
 	}
 	return nil
 }

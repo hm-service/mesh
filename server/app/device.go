@@ -8,6 +8,7 @@ import (
 
 	"mesh-server/core"
 	"mesh-server/db"
+	"mesh-server/text"
 )
 
 const (
@@ -255,7 +256,7 @@ func (a *App) RebindDevice(ctx context.Context, publicID, pubkey string) (db.Dev
 		return db.Device{}, err
 	}
 	if err := a.revokeDeviceLocked(ctx, publicID); err != nil {
-		return db.Device{}, fmt.Errorf("revoke credentials: %w", err)
+		return db.Device{}, text.Wrap(text.AppRevokeCredentialsFailed, err)
 	}
 	// 外部撤销已经发生，绑定在其后提交；中间不持有 SQLite 写事务，也就不在事务里
 	// 等种子 CLI。提交失败时（数据库错误，或唯一约束在最后一步挡住）绑定保持原样，
@@ -280,7 +281,7 @@ func (a *App) DeleteDevice(ctx context.Context, publicID string) (db.Device, err
 	// 一直连到过期，而控制面已经没有它的记录了。撤销走调用方的 context：
 	// 客户端断开后不该再占着种子逐张等下去。
 	if err := a.revokeDeviceLocked(ctx, publicID); err != nil {
-		return db.Device{}, fmt.Errorf("revoke credentials: %w", err)
+		return db.Device{}, text.Wrap(text.AppRevokeCredentialsFailed, err)
 	}
 	device, err := a.database.Delete(publicID)
 	if err != nil {

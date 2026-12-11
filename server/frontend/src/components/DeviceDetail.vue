@@ -10,6 +10,7 @@ import {
 } from "../api";
 import { copyText } from "../clipboard";
 import { nowSec } from "../clock";
+import { t } from "../i18n";
 import {
   absTime,
   appStateClass,
@@ -74,16 +75,18 @@ const packageAutoUpdate = computed<boolean | null>(() => {
 /** autoUpdateHint 说明当前策略；「跟随」时点出实际生效的那一侧。 */
 const autoUpdateHint = computed(() => {
   const value = device.value?.autoUpdate;
-  if (value === true) return "覆盖发布包：设备拿到新版本会自己装。";
-  if (value === false) return "覆盖发布包：设备只提示有新版本，等人工确认。";
+  if (value === true) return t("device.auto.hint_auto");
+  if (value === false) return t("device.auto.hint_manual");
   const fromPackage = packageAutoUpdate.value;
-  if (fromPackage === null) return "跟随发布包的设置；这个平台还没有发布记录。";
-  return "跟随发布包：当前是" + (fromPackage ? "自动安装" : "手动确认") + "。";
+  if (fromPackage === null) return t("device.auto.hint_unknown");
+  return t("device.auto.hint_follow", {
+    value: t(fromPackage ? "device.auto.value_auto" : "device.auto.value_manual"),
+  });
 });
 
 const groupName = computed(() => {
   const group = props.groups.find((item) => item.id === device.value?.groupId);
-  return group?.name ?? "未分组";
+  return group?.name ?? t("device.ungrouped");
 });
 
 const cooling = computed(() => {
@@ -106,24 +109,29 @@ const formal = computed(() => device.value?.identity === "formal");
 const identityUnknown = computed(() => device.value?.identity === "");
 
 const rotateHint = computed(() => {
-  if (identityUnknown.value)
-    return "配置无法解析，无法判断这台设备是不是正式节点；先修正配置再签发凭据。";
-  if (formal.value) return "正式节点用 network_secret 认证，不使用凭据，轮换没有意义。";
+  if (identityUnknown.value) return t("device.rotate.hint_unknown");
+  if (formal.value) return t("device.rotate.hint_formal");
   if (cooling.value) {
-    return `${relTime(device.value?.credential?.issuedAt ?? 0, nowSec.value)}刚签发，约 ${coolingMinutes.value} 分钟后才能再签；冷却内再签只会让等待重新计时。`;
+    return t("device.rotate.hint_cooling", {
+      ago: relTime(device.value?.credential?.issuedAt ?? 0, nowSec.value),
+      minutes: coolingMinutes.value,
+    });
   }
-  return "签发后约 5 分钟冷却结束，设备在下一次心跳拿到新凭据并重启 core；旧凭据在设备确认后失效。";
+  return t("device.rotate.hint");
 });
 
 const rotateDisabled = computed(() => identityUnknown.value || formal.value || cooling.value);
 
 const credentialText = computed(() => {
   if (!device.value) return "—";
-  if (identityUnknown.value) return "未知（配置无法解析）";
-  if (formal.value) return "不使用凭据（正式节点）";
+  if (identityUnknown.value) return t("device.detail.credential_unknown");
+  if (formal.value) return t("device.detail.credential_formal");
   const credential = device.value.credential;
-  if (!credential) return "尚未签发";
-  return `${relTime(credential.issuedAt, nowSec.value)}签发 · ${absTime(credential.expiresAt)} 到期`;
+  if (!credential) return t("device.detail.credential_none");
+  return t("device.detail.credential_issued", {
+    ago: relTime(credential.issuedAt, nowSec.value),
+    expires: absTime(credential.expiresAt),
+  });
 });
 
 async function load() {
@@ -136,7 +144,7 @@ async function load() {
       emit("unauthorized");
       return;
     }
-    error.value = err instanceof Error ? err.message : "加载失败";
+    error.value = err instanceof Error ? err.message : t("common.load_failed");
   } finally {
     loading.value = false;
   }
@@ -158,7 +166,7 @@ async function changeAutoUpdate(event: Event) {
   try {
     await api.updateDevice(device.value.id, device.value.name, device.value.configToml, value);
     device.value.autoUpdate = value;
-    emit("toast", "自动更新已设置", autoUpdateHint.value, "ok");
+    emit("toast", t("device.auto.saved_title"), autoUpdateHint.value, "ok");
     emit("changed");
   } catch (err) {
     // 没保存成功：把下拉拨回真实状态，别让界面停在没生效的选项上。
@@ -167,7 +175,7 @@ async function changeAutoUpdate(event: Event) {
       emit("unauthorized");
       return;
     }
-    actionError.value = err instanceof Error ? err.message : "保存失败";
+    actionError.value = err instanceof Error ? err.message : t("common.save_failed");
   } finally {
     savingAutoUpdate.value = false;
   }
@@ -197,7 +205,7 @@ async function rebindKey() {
   if (!device.value || rebindBusy.value) return;
   const key = rebindKeyValue.value.trim();
   if (!key) {
-    actionError.value = "请填写新客户端的公钥";
+    actionError.value = t("device.rebind.key_required");
     return;
   }
   rebindBusy.value = true;
@@ -208,14 +216,9 @@ async function rebindKey() {
     rebindKeyValue.value = "";
     await load();
     emit("changed");
-    emit(
-      "toast",
-      "已更换设备公钥",
-      "旧公钥已失效，等待新客户端连接；新客户端点「保存并连接」即可接入",
-      "ok",
-    );
+    emit("toast", t("device.rebind.saved_title"), t("device.rebind.saved_message"), "ok");
   } catch (err) {
-    showError(err, "更换设备公钥失败");
+    showError(err, t("device.rebind.failed"));
   } finally {
     rebindBusy.value = false;
   }
@@ -223,7 +226,12 @@ async function rebindKey() {
 
 async function copyPubkey() {
   if (!device.value?.pubkey) return;
-  emit("toast", (await copyText(device.value.pubkey)) ? "已复制" : "复制失败", "", "ok");
+  emit(
+    "toast",
+    (await copyText(device.value.pubkey)) ? t("common.copied") : t("common.copy_failed"),
+    "",
+    "ok",
+  );
 }
 
 async function rotate() {
@@ -234,14 +242,14 @@ async function rotate() {
     await api.rotateCredential(device.value.id);
     confirm.value = null;
     await load();
-    emit("toast", "凭据已签发", "冷却结束后的心跳会把新凭据下发给设备，设备会重启 core", "ok");
+    emit("toast", t("device.rotate.issued_title"), t("device.rotate.issued_message"), "ok");
     emit("changed");
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
       emit("unauthorized");
       return;
     }
-    actionError.value = err instanceof Error ? err.message : "签发失败";
+    actionError.value = err instanceof Error ? err.message : t("device.rotate.issue_failed");
   } finally {
     rotating.value = false;
   }
@@ -253,7 +261,7 @@ async function remove() {
   actionError.value = "";
   try {
     await api.deleteDevice(device.value.id);
-    emit("toast", "已撤销", device.value.name, "ok");
+    emit("toast", t("device.revoke.saved_title"), device.value.name, "ok");
     emit("changed");
     emit("close");
   } catch (err) {
@@ -261,7 +269,7 @@ async function remove() {
       emit("unauthorized");
       return;
     }
-    actionError.value = err instanceof Error ? err.message : "撤销失败";
+    actionError.value = err instanceof Error ? err.message : t("device.revoke.failed");
   } finally {
     deleting.value = false;
   }
@@ -270,93 +278,95 @@ async function remove() {
 
 <template>
   <div class="dev-detail">
-    <div v-if="loading" class="hint">加载中…</div>
+    <div v-if="loading" class="hint">{{ t("common.loading") }}</div>
 
     <template v-else-if="device">
       <section class="section">
-        <header>设备信息</header>
+        <header>{{ t("device.detail.info") }}</header>
         <div class="section-body">
           <div class="facts">
             <div class="fact">
-              <div class="k">身份</div>
+              <div class="k">{{ t("device.detail.fact_identity") }}</div>
               <div class="v">{{ identityText(device.identity) }}</div>
             </div>
             <div class="fact">
-              <div class="k">mesh 地址</div>
+              <div class="k">{{ t("device.detail.fact_mesh_address") }}</div>
               <div class="v">{{ fixedAddress(device) }}</div>
             </div>
             <div class="fact">
-              <div class="k">设备身份</div>
+              <div class="k">{{ t("device.detail.fact_device_id") }}</div>
               <div class="v mono">{{ device.id }}</div>
             </div>
             <div class="fact">
-              <div class="k">主机名</div>
+              <div class="k">{{ t("device.detail.fact_hostname") }}</div>
               <div class="v">{{ device.hostname || "—" }}</div>
             </div>
             <div class="fact">
-              <div class="k">分组</div>
+              <div class="k">{{ t("device.detail.fact_group") }}</div>
               <div class="v">{{ groupName }}</div>
             </div>
             <div class="fact">
-              <div class="k">最近 IP</div>
+              <div class="k">{{ t("device.detail.fact_last_ip") }}</div>
               <div class="v">{{ device.lastIp || "—" }}</div>
             </div>
             <div class="fact">
-              <div class="k">平台</div>
+              <div class="k">{{ t("device.detail.fact_platform") }}</div>
               <div class="v">{{ device.lastPlatform || "—" }}</div>
             </div>
             <div class="fact">
-              <div class="k">配置 hash</div>
+              <div class="k">{{ t("device.detail.fact_config_hash") }}</div>
               <div class="v mono">{{ device.configHash }}</div>
             </div>
             <div class="fact">
-              <div class="k">客户端</div>
+              <div class="k">{{ t("device.detail.fact_client") }}</div>
               <div class="v">
                 <template v-if="device.lastAppVersion">
                   {{ device.lastAppVersion }}
                   <span :class="appStateClass(device)">{{
-                    appStateLabel(device) || "已同步"
+                    appStateLabel(device) || t("format.config_current")
                   }}</span>
                 </template>
                 <template v-else-if="device.appVersion">
-                  <span class="muted">未上报</span>
+                  <span class="muted">{{ t("format.not_reported") }}</span>
                   <span :class="appStateClass(device)">{{
-                    appStateLabel(device) || "待更新"
+                    appStateLabel(device) || t("format.app_stale")
                   }}</span>
                 </template>
-                <template v-else-if="device.lastPlatform">未发布</template>
-                <template v-else>未上报平台</template>
+                <template v-else-if="device.lastPlatform">{{ t("format.not_released") }}</template>
+                <template v-else>{{ t("format.platform_not_reported") }}</template>
               </div>
             </div>
             <div class="fact">
-              <div class="k">创建时间</div>
+              <div class="k">{{ t("device.detail.fact_created_at") }}</div>
               <div class="v">{{ absTime(device.createdAt) }}</div>
             </div>
             <div class="fact">
-              <div class="k">最后心跳</div>
-              <div class="v">{{ device.lastSeenAt ? absTime(device.lastSeenAt) : "从未连接" }}</div>
+              <div class="k">{{ t("device.detail.fact_last_seen") }}</div>
+              <div class="v">
+                {{ device.lastSeenAt ? absTime(device.lastSeenAt) : t("format.never_connected") }}
+              </div>
             </div>
             <div class="fact">
-              <div class="k">core 进程</div>
+              <div class="k">{{ t("device.detail.fact_core") }}</div>
               <div class="v">{{ coreText(device) }}</div>
             </div>
             <div class="fact">
-              <div class="k">mesh</div>
+              <div class="k">{{ t("device.detail.fact_mesh") }}</div>
               <div class="v">
                 <span :class="meshDotClass(device)" />
                 {{ meshText(device) }}
               </div>
             </div>
             <div class="fact">
-              <div class="k">凭据</div>
+              <div class="k">{{ t("device.detail.fact_credential") }}</div>
               <div class="v">{{ credentialText }}</div>
             </div>
             <div class="fact wide">
-              <div class="k">公钥</div>
+              <div class="k">{{ t("device.detail.fact_pubkey") }}</div>
               <div class="v mono">
                 {{ device.pubkey || "—" }}
                 <button v-if="device.pubkey" class="ghost" type="button" @click="copyPubkey">
-                  复制
+                  {{ t("common.copy") }}
                 </button>
               </div>
             </div>
@@ -364,19 +374,23 @@ async function remove() {
         </div>
       </section>
 
-      <div v-if="device.configError" class="callout">配置无法解析：{{ device.configError }}</div>
+      <div v-if="device.configError" class="callout">
+        {{ t("device.detail.config_unparsable", { error: device.configError }) }}
+      </div>
 
       <section class="section">
-        <header>操作</header>
+        <header>{{ t("device.detail.actions") }}</header>
         <div class="section-body">
           <div class="op-grid">
             <div class="op">
-              <button type="button" @click="editing = true">查看与编辑配置</button>
+              <button type="button" @click="editing = true">
+                {{ t("device.detail.edit_config") }}
+              </button>
               <p class="hint">
                 <span :class="configStateClass(device.configState)">{{
                   configStateText(device.configState)
                 }}</span>
-                · 保存后设备在下一次心跳拉取新配置
+                · {{ t("device.detail.edit_config_hint") }}
               </p>
             </div>
             <div class="op">
@@ -385,29 +399,29 @@ async function remove() {
                 :disabled="rotateDisabled || rotating"
                 @click="confirm = 'rotate'"
               >
-                轮换凭据
+                {{ t("device.detail.rotate") }}
               </button>
               <p class="hint">{{ rotateHint }}</p>
             </div>
             <div class="op">
               <button type="button" :disabled="rebindBusy" @click="rebindOpen = !rebindOpen">
-                更换设备公钥
+                {{ t("device.detail.rebind") }}
               </button>
-              <p class="hint">机器重装或私钥丢失后，把新客户端的公钥填进来；旧钥匙立即失效。</p>
+              <p class="hint">{{ t("device.detail.rebind_hint") }}</p>
             </div>
           </div>
           <div v-if="rebindOpen" class="key-box">
-            <div class="key-label">新公钥（新客户端设置页上的「本机公钥」）</div>
+            <div class="key-label">{{ t("device.detail.rebind_label") }}</div>
             <div class="key-row">
               <input
                 v-model="rebindKeyValue"
                 type="text"
-                placeholder="44 字符 base64"
+                :placeholder="t('device.detail.rebind_placeholder')"
                 autocomplete="off"
                 spellcheck="false"
               />
               <button type="button" :disabled="rebindBusy" @click="rebindKey">
-                {{ rebindBusy ? "提交中…" : "确认更换" }}
+                {{ rebindBusy ? t("common.submitting") : t("device.detail.rebind_confirm") }}
               </button>
             </div>
           </div>
@@ -415,19 +429,21 @@ async function remove() {
       </section>
 
       <section class="section">
-        <header>更新</header>
+        <header>{{ t("device.detail.update") }}</header>
         <div class="section-body">
           <div class="field">
-            <label class="field-label" for="device-auto-update">自动更新</label>
+            <label class="field-label" for="device-auto-update">
+              {{ t("device.detail.auto_update") }}
+            </label>
             <select
               id="device-auto-update"
               :value="autoUpdateValue"
               :disabled="savingAutoUpdate"
               @change="changeAutoUpdate"
             >
-              <option value="follow">跟随发布包</option>
-              <option value="auto">总是自动安装</option>
-              <option value="manual">总是手动确认</option>
+              <option value="follow">{{ t("device.auto.follow") }}</option>
+              <option value="auto">{{ t("device.auto.always") }}</option>
+              <option value="manual">{{ t("device.auto.manual") }}</option>
             </select>
             <p class="hint">{{ autoUpdateHint }}</p>
           </div>
@@ -435,10 +451,10 @@ async function remove() {
       </section>
 
       <div class="danger-zone">
-        <button class="danger" type="button" @click="confirm = 'delete'">撤销设备</button>
-        <p class="hint">
-          删除记录并撤销该设备的全部凭据；设备之后的签名请求会被拒绝，此操作不可撤销。
-        </p>
+        <button class="danger" type="button" @click="confirm = 'delete'">
+          {{ t("device.detail.revoke") }}
+        </button>
+        <p class="hint">{{ t("device.detail.revoke_hint") }}</p>
       </div>
     </template>
 
@@ -457,41 +473,42 @@ async function remove() {
 
     <ConfirmDialog
       v-if="confirm === 'rotate' && device"
-      title="轮换凭据"
-      confirm-label="签发新凭据"
+      :title="t('device.detail.rotate')"
+      :confirm-label="t('device.rotate.confirm')"
       :busy="rotating"
       @cancel="confirm = null"
       @confirm="rotate"
     >
-      <p class="hint">为「{{ device.name }}」签发一张新凭据。控制台不保存、也不显示凭据内容。</p>
+      <p class="hint">{{ t("device.rotate.body", { name: device.name }) }}</p>
       <ul class="consequences">
-        <li>签发后进入 5 分钟冷却，冷却结束后的下一次心跳才把新凭据下发给设备。</li>
-        <li>设备拿到新凭据后会重启 core，mesh 网络中断几秒。</li>
-        <li>设备确认用上新凭据之后，旧凭据才失效——不是点击后立刻失效。</li>
+        <li>{{ t("device.rotate.consequence_1") }}</li>
+        <li>{{ t("device.rotate.consequence_2") }}</li>
+        <li>{{ t("device.rotate.consequence_3") }}</li>
       </ul>
       <div v-if="device.status !== 'online'" class="callout">
-        设备当前离线，凭据会在它恢复心跳后下发。
+        {{ t("device.rotate.offline") }}
       </div>
       <div v-if="device.credential" class="callout">
-        最近签发：{{ absTime(device.credential.issuedAt) }}（{{
-          relTime(device.credential.issuedAt, nowSec)
-        }}）
+        {{
+          t("device.rotate.last_issued", {
+            time: absTime(device.credential.issuedAt),
+            ago: relTime(device.credential.issuedAt, nowSec),
+          })
+        }}
       </div>
       <div v-if="actionError" class="err">{{ actionError }}</div>
     </ConfirmDialog>
 
     <ConfirmDialog
       v-if="confirm === 'delete' && device"
-      title="撤销设备"
-      confirm-label="撤销设备"
+      :title="t('device.detail.revoke')"
+      :confirm-label="t('device.detail.revoke')"
       danger
       :busy="deleting"
       @cancel="confirm = null"
       @confirm="remove"
     >
-      <p>
-        撤销「{{ device.name }}」后，记录会被删除，名下凭据全部撤销，设备之后的签名请求会被拒绝。
-      </p>
+      <p>{{ t("device.revoke.body", { name: device.name }) }}</p>
       <div v-if="actionError" class="err">{{ actionError }}</div>
     </ConfirmDialog>
   </div>

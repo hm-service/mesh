@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { t } from "../i18n";
 import {
   applyTemplate,
   FIELD_KEYS,
@@ -105,22 +106,17 @@ function placeholderOf(key: string): string {
 // buildConfig 把表单值填进模板，得到要提交的裸配置；填不完整时把 tab 指到「配置文件」
 // ——那里能直接看到还留着的是哪个占位符——并返回要显示的错误。
 function buildConfig(): { config: string } | { error: string } {
-  if (!template.value.trim()) return { error: "请填写配置内容" };
+  if (!template.value.trim()) return { error: t("config.content_required") };
   const missing = resolveTemplate(template.value).find((key) => !(values.value[key] ?? "").trim());
   if (missing !== undefined) {
     tab.value = "file";
-    return {
-      error:
-        "占位符 " +
-        placeholderOf(missing) +
-        " 还没有值：请在「配置」里填好，或者直接在「配置文件」里把它换成具体值",
-    };
+    return { error: t("config.missing_placeholder", { placeholder: placeholderOf(missing) }) };
   }
   try {
     return { config: applyTemplate(template.value, values.value) };
   } catch (err) {
     tab.value = "file";
-    return { error: err instanceof Error ? err.message : "配置模板里有没填完的占位符" };
+    return { error: err instanceof Error ? err.message : t("config.missing_placeholder_fallback") };
   }
 }
 
@@ -143,7 +139,7 @@ defineExpose({ buildConfig, setText });
       :aria-selected="tab === 'form'"
       @click="tab = 'form'"
     >
-      配置
+      {{ t("config.tab_form") }}
     </button>
     <button
       class="tab"
@@ -153,7 +149,7 @@ defineExpose({ buildConfig, setText });
       :aria-selected="tab === 'file'"
       @click="tab = 'file'"
     >
-      配置文件
+      {{ t("config.tab_file") }}
     </button>
     <div class="tab-actions"><slot name="actions" /></div>
   </div>
@@ -171,23 +167,24 @@ defineExpose({ buildConfig, setText });
       />
       <p class="field-hint">
         <template v-if="mode === 'template'">
-          模板里写作 <code>{{ placeholderOf(field.key) }}</code>，会原样换成这一栏的值（例如
-          <code>{{ field.example }}</code>）。
+          {{ t("config.field_hint_template_before") }}<code>{{ placeholderOf(field.key) }}</code
+          >{{ t("config.field_hint_template_middle") }}<code>{{ field.example }}</code
+          >{{ t("config.field_hint_template_after") }}
         </template>
         <template v-else>
-          「配置文件」里对应的那一行会跟着换成这一栏的值（例如 <code>{{ field.example }}</code>）。
+          {{ t("config.field_hint_config_before") }}<code>{{ field.example }}</code
+          >{{ t("config.field_hint_config_after") }}
         </template>
       </p>
-      <p v-if="warnings[field.key]" class="field-warn">{{ warnings[field.key] }}（仍可提交）</p>
+      <p v-if="warnings[field.key]" class="field-warn">
+        {{ warnings[field.key] }}{{ t("config.can_still_submit") }}
+      </p>
     </div>
     <p v-if="!fields.length" class="hint">
-      <template v-if="mode === 'template'">这份模板没有可填的占位符，直接提交即可。</template>
-      <template v-else>这份配置里没有能识别的字段，请到「配置文件」里改。</template>
+      <template v-if="mode === 'template'">{{ t("config.no_fields_template") }}</template>
+      <template v-else>{{ t("config.no_fields_config") }}</template>
     </p>
-    <p class="hint">
-      地址按全网约定的 /24
-      写。同一个地址允许多台设备共用（迁移期新旧并存时就是这样），但一般应当各自不同。
-    </p>
+    <p class="hint">{{ t("config.address_hint") }}</p>
   </template>
 
   <template v-else>
@@ -200,14 +197,10 @@ defineExpose({ buildConfig, setText });
     />
     <p class="hint">
       <template v-if="mode === 'template'">
-        这是模板原文：占位符（形如
-        <code v-pre>{{
-          IP
-        }}</code>）原样保留，提交前必须全部填完——在「配置」里填，或直接在这里改成具体值。
+        {{ t("config.file_hint_template_before") }}<code v-pre>{{ IP }}</code
+        >{{ t("config.file_hint_template_after") }}
       </template>
-      <template v-else>
-        这是设备实际拿到的裸配置，表单里的值已经填好；也可以直接改这里，会重新解析回表单。
-      </template>
+      <template v-else>{{ t("config.file_hint_config") }}</template>
     </p>
   </template>
 </template>

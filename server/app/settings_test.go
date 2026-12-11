@@ -13,6 +13,7 @@ import (
 
 	"mesh-server/app/publish"
 	"mesh-server/builtin"
+	"mesh-server/text"
 )
 
 // TestStateJSONIsIgnored pins the removal of the JSON import: DATA_DIR/state.json
@@ -67,12 +68,12 @@ func TestPublishRefusesInternalAddresses(t *testing.T) {
 			Signature: strings.Repeat("0", 128),
 		},
 	})
-	var rejected *ValidationError
+	var rejected *text.Error
 	if !errors.As(err, &rejected) {
-		t.Fatalf("publish of a loopback URL = %v, want a validation error", err)
+		t.Fatalf("publish of a loopback URL = %v, want a text error", err)
 	}
-	if !strings.Contains(rejected.Message, "无法读取 launcherUrl") {
-		t.Fatalf("message = %q, want the launcher slot named", rejected.Message)
+	if !strings.Contains(rejected.Error(), "无法读取 launcherUrl") {
+		t.Fatalf("message = %q, want the launcher slot named", rejected.Error())
 	}
 	if _, found, err := a.Release("windows/amd64"); err != nil || found {
 		t.Fatalf("a rejected publish stored a slot: found %v, %v", found, err)

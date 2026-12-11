@@ -1,4 +1,5 @@
 import type { DeviceSummary, NodeIdentity } from "./api";
+import { locale, t } from "./i18n";
 
 /** 拦截最常见的一类配置错误：把网段当成节点地址填进 ipv4。 */
 export function validateToml(text: string): string | null {
@@ -7,7 +8,7 @@ export function validateToml(text: string): string | null {
   const ip = match[1].split("/")[0]?.trim() ?? "";
   const parts = ip.split(".");
   if (parts.length === 4 && parts[3] === "0") {
-    return "ipv4 填的是网络地址（末尾 .0），节点在链路上不可用。请改成网段内唯一的主机地址，例如 10.126.126.3/24";
+    return t("format.network_address_warning");
   }
   return null;
 }
@@ -33,10 +34,10 @@ export function connectionState(device: DeviceSummary): ConnectionState {
 }
 
 export function connectionText(state: ConnectionState): string {
-  if (state === "full") return "完全连通";
-  if (state === "uncertain") return "连通未知";
-  if (state === "partial") return "部分连通";
-  return "离线";
+  if (state === "full") return t("format.connection_full");
+  if (state === "uncertain") return t("format.connection_uncertain");
+  if (state === "partial") return t("format.connection_partial");
+  return t("format.connection_offline");
 }
 
 /** 状态灯统一用共享原语 .lamp：整机四档对应 full / half / none / 默认灰。 */
@@ -53,12 +54,15 @@ export function connectionDotClass(state: ConnectionState): string {
  */
 export function connectionHint(device: DeviceSummary, seen: string): string {
   const state = connectionState(device);
-  const control = device.status === "online" ? "控制面：在线" : `控制面：离线（最后心跳 ${seen}）`;
-  if (state === "offline") return `${control}\n节点：未知（最后观测已过期）`;
+  const control =
+    device.status === "online"
+      ? t("format.hint_control_online")
+      : t("format.hint_control_offline", { seen });
+  if (state === "offline") return control + "\n" + t("format.hint_node_expired");
   const reachable = device.runtime?.reachable;
-  if (reachable === true) return `${control}\n节点：通`;
-  if (reachable === false) return `${control}\n节点：不通`;
-  return `${control}\n节点：不知道（core 没起来，或那一刻查不到它）`;
+  if (reachable === true) return control + "\n" + t("format.hint_node_reachable");
+  if (reachable === false) return control + "\n" + t("format.hint_node_unreachable");
+  return control + "\n" + t("format.hint_node_unknown");
 }
 
 /**
@@ -68,10 +72,10 @@ export function connectionHint(device: DeviceSummary, seen: string): string {
  * 一方会撤回它，照着显示就会出现「离线 · mesh 通」这种自相矛盾的样子。
  */
 export function meshText(device: DeviceSummary): string {
-  if (device.status !== "online") return "mesh 未知";
+  if (device.status !== "online") return t("format.mesh_unknown");
   const ready = device.runtime?.reachable;
-  if (ready === undefined) return "mesh 未知";
-  return ready ? "mesh 通" : "mesh 不通";
+  if (ready === undefined) return t("format.mesh_unknown");
+  return ready ? t("format.mesh_reachable") : t("format.mesh_unreachable");
 }
 
 export function meshDotClass(device: DeviceSummary): string {
@@ -83,10 +87,10 @@ export function meshDotClass(device: DeviceSummary): string {
 
 /** coreText 描述 core 进程本身：进程活着不代表连上了。离线设备同样是「不知道」。 */
 export function coreText(device: DeviceSummary): string {
-  if (device.status !== "online") return "未知";
+  if (device.status !== "online") return t("format.core_unknown");
   const running = device.runtime?.coreRunning;
-  if (running === undefined) return "未知";
-  return running ? "在跑" : "没有在跑";
+  if (running === undefined) return t("format.core_unknown");
+  return running ? t("format.core_running") : t("format.core_stopped");
 }
 
 /** meshAddress 是列表里显示的地址：DHCP 分配时显示 DHCP，固定地址去掉前缀长度。 */
@@ -96,7 +100,7 @@ export function meshAddress(device: DeviceSummary): string {
 }
 
 export function fixedAddress(device: DeviceSummary): string {
-  if (device.dhcp) return "DHCP 分配";
+  if (device.dhcp) return t("format.dhcp_assigned");
   return device.ipv4 || "—";
 }
 
@@ -107,12 +111,12 @@ function stripPrefix(addr: string): string {
 
 /** identityText 区分三种状态：正式节点、凭据节点，以及配置解析不了（空串）。 */
 export function identityText(identity: NodeIdentity | ""): string {
-  if (identity === "") return "配置无法解析";
-  return identity === "formal" ? "正式节点" : "凭据节点";
+  if (identity === "") return t("format.identity_unknown");
+  return identity === "formal" ? t("format.identity_formal") : t("format.identity_credential");
 }
 
 export function configStateText(value: string): string {
-  return value === "current" ? "已同步" : "待同步";
+  return value === "current" ? t("format.config_current") : t("format.config_stale");
 }
 
 export function configStateClass(value: string): string {
@@ -122,7 +126,7 @@ export function configStateClass(value: string): string {
 /** appStateLabel 只在有新版本可更新时给文案；没有发布或已同步时为空。 */
 export function appStateLabel(device: DeviceSummary): string {
   if (!device.appVersion || device.appState === "current") return "";
-  return "待更新";
+  return t("format.app_stale");
 }
 
 export function appStateClass(device: DeviceSummary): string {
@@ -131,13 +135,13 @@ export function appStateClass(device: DeviceSummary): string {
 
 export function relTime(sec: number, now: number): string {
   const diff = Math.max(0, now - sec);
-  if (diff < 60) return diff + " 秒前";
-  if (diff < 3600) return Math.floor(diff / 60) + " 分钟前";
-  if (diff < 86400) return Math.floor(diff / 3600) + " 小时前";
-  return Math.floor(diff / 86400) + " 天前";
+  if (diff < 60) return t("format.seconds_ago", [diff]);
+  if (diff < 3600) return t("format.minutes_ago", [Math.floor(diff / 60)]);
+  if (diff < 86400) return t("format.hours_ago", [Math.floor(diff / 3600)]);
+  return t("format.days_ago", [Math.floor(diff / 86400)]);
 }
 
 export function absTime(sec: number): string {
   if (!sec) return "—";
-  return new Date(sec * 1000).toLocaleString("zh-CN", { hour12: false });
+  return new Date(sec * 1000).toLocaleString(locale(), { hour12: false });
 }

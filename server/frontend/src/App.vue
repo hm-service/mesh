@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { api, ApiError, type DeviceSummary, type GroupView, type ReleasesPayload } from "./api";
 import { Sequence } from "./sequence";
 import type { Page } from "./router";
+import { t } from "./i18n";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
 import DevicesView from "./components/DevicesView.vue";
 import LoginView from "./components/LoginView.vue";
@@ -162,7 +163,7 @@ async function login(token: string): Promise<void> {
   try {
     await api.auth(token);
   } catch (err) {
-    loginError.value = isUnauthorized(err) ? "访问令牌错误" : loginFailureText(err);
+    loginError.value = isUnauthorized(err) ? t("login.token_invalid") : loginFailureText(err);
     loginBusy.value = false;
     return;
   }
@@ -177,7 +178,7 @@ async function login(token: string): Promise<void> {
 }
 
 function loginFailureText(err: unknown): string {
-  return err instanceof Error ? err.message : "登录失败";
+  return err instanceof Error ? err.message : t("login.failed");
 }
 
 /** 切页的唯一入口：设置页有未保存草稿时先确认，其余直接跳。 */
@@ -205,7 +206,7 @@ async function refreshDevices(): Promise<void> {
     await loadDevices(gen);
   } catch (err) {
     if (handleReadError(err, gen)) return;
-    showToast("刷新失败", err instanceof Error ? err.message : "", "err");
+    showToast(t("common.refresh_failed"), err instanceof Error ? err.message : "", "err");
   }
 }
 
@@ -304,13 +305,13 @@ onBeforeUnmount(() => {
 
     <ConfirmDialog
       v-if="pendingPage"
-      title="离开设置页？"
-      confirm-label="放弃改动并离开"
+      :title="t('settings.leave_title')"
+      :confirm-label="t('settings.leave_confirm')"
       danger
       @cancel="cancelLeaveSettings"
       @confirm="confirmLeaveSettings"
     >
-      模板或服务定义还有未保存的改动，离开设置页后这些改动会丢失。
+      {{ t("settings.leave_body") }}
     </ConfirmDialog>
   </template>
 

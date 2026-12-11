@@ -1,7 +1,6 @@
 package api
 
 import (
-	"errors"
 	"net/http"
 
 	"mesh-server/app"
@@ -41,16 +40,11 @@ func (s *Server) handleSaveServices(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Groups == nil {
-		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_request", text.Get(text.APIServicesRequired))
+		httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_request", text.GetIn(requestLanguage(r), text.APIServicesRequired))
 		return
 	}
 	if _, err := s.app.SetServices(*req.Groups); err != nil {
-		if invalid, ok := errors.AsType[*app.ValidationError](err); ok {
-			httpx.WriteErrorDetail(w, http.StatusBadRequest, "invalid_service", invalid.Message)
-			return
-		}
-		s.logger.Error("save services", "error", err)
-		httpx.WriteError(w, http.StatusInternalServerError, "internal")
+		s.writeValidationError(w, r, "invalid_service", "save services", err)
 		return
 	}
 	s.writeServices(w)
